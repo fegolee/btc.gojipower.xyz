@@ -1,0 +1,355 @@
+{
+  "schema_version": "1.0.1",
+  "generated_at": "2026-12-20T12:22:58Z",
+  "baseline": {
+    "mode": "now",
+    "epoch": 1797769371,
+    "iso": "2026-12-20T12:22:51Z",
+    "host_role": "authority",
+    "note": "本机即写入方，年龄按当前时刻算"
+  },
+  "data_layers": [
+    {
+      "key": "flow_1m",
+      "group": "orderflow",
+      "rows": 2087192,
+      "freshness": {
+        "as_of": "2026-12-20T10:31:00Z",
+        "as_of_epoch": 1797762660,
+        "age_hours": 1.86,
+        "tolerance_hours": 8,
+        "is_stale": false,
+        "baseline": "now"
+      },
+      "cadence": "1m｜REST 推到此刻，在 refresh 里（节流 6h）",
+      "fresh": true
+    },
+    {
+      "key": "metrics_5m",
+      "group": "orderflow",
+      "rows": 417303,
+      "freshness": {
+        "as_of": "2026-12-20T10:30:00Z",
+        "as_of_epoch": 1797762600,
+        "age_hours": 1.88,
+        "tolerance_hours": 8,
+        "is_stale": false,
+        "baseline": "now"
+      },
+      "cadence": "5m｜同上",
+      "fresh": true
+    },
+    {
+      "key": "funding",
+      "group": "orderflow",
+      "rows": 4349,
+      "freshness": {
+        "as_of": "2026-12-20T08:00:00Z",
+        "as_of_epoch": 1797753600,
+        "age_hours": 4.38,
+        "tolerance_hours": 14,
+        "is_stale": false,
+        "baseline": "now"
+      },
+      "cadence": "8h 结算 + 节流 6h｜REST",
+      "fresh": true
+    },
+    {
+      "key": "dvol_1h",
+      "group": "orderflow",
+      "rows": 35537,
+      "freshness": {
+        "as_of": "2026-12-20T10:00:00Z",
+        "as_of_epoch": 1797760800,
+        "age_hours": 2.38,
+        "tolerance_hours": 9,
+        "is_stale": false,
+        "baseline": "now"
+      },
+      "cadence": "1h + 节流 6h｜Deribit REST",
+      "fresh": true
+    },
+    {
+      "key": "footprint_1h",
+      "group": "orderflow",
+      "rows": 505932,
+      "freshness": {
+        "as_of": "2026-12-19T23:00:00Z",
+        "as_of_epoch": 1797721200,
+        "age_hours": 13.38,
+        "tolerance_hours": 48,
+        "is_stale": false,
+        "baseline": "now"
+      },
+      "cadence": "日归档，只到昨天｜每轮最多补 1 天",
+      "fresh": true
+    },
+    {
+      "key": "option_skew",
+      "group": "orderflow",
+      "rows": 9668,
+      "freshness": {
+        "as_of": "2026-12-20T12:15:00Z",
+        "as_of_epoch": 1797768900,
+        "age_hours": 0.13,
+        "tolerance_hours": 2,
+        "is_stale": false,
+        "baseline": "now"
+      },
+      "cadence": "15m 采集",
+      "fresh": true
+    },
+    {
+      "key": "market_watch",
+      "group": "orderflow",
+      "rows": 8404,
+      "freshness": {
+        "as_of": "2026-12-20T12:15:00Z",
+        "as_of_epoch": 1797768900,
+        "age_hours": 0.13,
+        "tolerance_hours": 2,
+        "is_stale": false,
+        "baseline": "now"
+      },
+      "cadence": "15m｜盯盘快照，含两侧 CVD 与溢价",
+      "fresh": true
+    },
+    {
+      "key": "macro_1d",
+      "group": "macro",
+      "rows": 15541,
+      "freshness": {
+        "as_of": "2026-12-18T14:30:00Z",
+        "as_of_epoch": 1797604200,
+        "age_hours": 45.88,
+        "tolerance_hours": 132.0,
+        "is_stale": false,
+        "baseline": "now"
+      },
+      "cadence": "美元指数/黄金/美债/标普（Yahoo，交易日）",
+      "fresh": true
+    },
+    {
+      "key": "etf_flow_1d",
+      "group": "macro",
+      "rows": 755,
+      "freshness": {
+        "as_of": "2026-12-18T00:00:00Z",
+        "as_of_epoch": 1797552000,
+        "age_hours": 60.38,
+        "tolerance_hours": 132.0,
+        "is_stale": false,
+        "baseline": "now"
+      },
+      "cadence": "现货 ETF 申赎（CoinGlass，交易日）",
+      "fresh": true
+    },
+    {
+      "key": "stablecoin_1d",
+      "group": "macro",
+      "rows": 11134,
+      "freshness": {
+        "as_of": "2026-12-19T00:00:00Z",
+        "as_of_epoch": 1797638400,
+        "age_hours": 36.38,
+        "tolerance_hours": 72.0,
+        "is_stale": false,
+        "baseline": "now"
+      },
+      "cadence": "稳定币市值（CoinGlass，24/7）",
+      "fresh": true
+    },
+    {
+      "key": "exch_balance_1d",
+      "group": "macro",
+      "rows": 15584,
+      "freshness": {
+        "as_of": "2026-12-20T02:00:00Z",
+        "as_of_epoch": 1797732000,
+        "age_hours": 10.38,
+        "tolerance_hours": 72.0,
+        "is_stale": false,
+        "baseline": "now"
+      },
+      "cadence": "交易所 BTC 余额（CoinGlass，24/7）",
+      "fresh": true
+    }
+  ],
+  "data_layers_note": "`fresh` 是「这张表在容忍内」。容忍各不相同（一把尺子量不了四张表），所以别拿一个阈值重算；`is_stale=null` = 取不到，**不是**「新鲜」。",
+  "research_log": [
+    {
+      "date": "2026-12-20",
+      "line": "按小时那支改成写暂存目录，别给权威机添常驻脏"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "修掉一个会每小时说谎的字段：Q29 的 eta 不是当期算的"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "Merge branch 'research/footprint-microstructure-sep2026' of github.com:fegolee/ai-btc-trader"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "展示站数据接口：三个 JSON + 契约文档 + 按小时重写的脚本"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "日历换不换得成钱：机制比要求的还大，而钱没跟过来"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "冻结「日历换不换得成钱」的读法（规则先写、结果未看）"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "Readouts snapshot 2026-12-20"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "订单流当入场判据：先算靶子再量料，而它是「两头夹击」"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "修掉一个手算的数：230 / 8212 个日块，不是「约 400」"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "预测器测空，而压死它的是我事后才想到的那条判据"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "Readouts snapshot 2026-12-20"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "冻结「哪些止损该跳过」的预测器检验（规则先写、结果未看）"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "止损那一臂的解剖：「被波动扫掉」是真的，而它是 51 分之 1"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "Merge branch 'research/footprint-microstructure-sep2026' of github.com:fegolee/ai-btc-trader"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "三次「动分母」与一次几何缩放全部关掉；对外那一页拆成独立仓库"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "Readouts snapshot 2026-12-20"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "Readouts snapshot 2026-12-20"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "那道 AST 禁令抓到了我自己，所以改代码而不是放宽禁令"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "逐年检测率那一行横跨两个 spec 版本，而那个 AST 判据查不到它"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "自检的对照格不许钉在 HEAD 上——它在提交的那一刻就坏了"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "注意力口径修复：同 (source,url) 并簇，门槛重校准，attention_spike 升 v2"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "Merge remote-tracking branch 'origin/research/footprint-microstructure-sep2026'"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "注意力主口径有重复计数：改了标题的同一篇文章被数成两个簇"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "Readouts snapshot 2026-12-20"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "Readouts snapshot 2026-12-20"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "Readouts snapshot 2026-12-20"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "Readouts snapshot 2026-12-20"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "Readouts snapshot 2026-12-20"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "共用 checkout：从扫走那一侧补一条——「一条命令里做完」救不了提交的人"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "Merge branch 'research/footprint-microstructure-sep2026' of github.com:fegolee/ai-btc-trader"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "Readouts snapshot 2026-12-20"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "共用 checkout：暂存就等于交给下一个提交的人"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "carry 容量：卡住它的不是深度，是持有期——而我预期的瓶颈排在最后一位"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "CLAUDE.md：「拿胜率换盈亏比」两头落空，以及单调的梯子不花 α"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "警告公告做空：加几何与配资两问都关掉，而关它们的是算术不是判断"
+    },
+    {
+      "date": "2026-12-19",
+      "line": "Readouts snapshot 2026-12-19"
+    },
+    {
+      "date": "2026-12-19",
+      "line": "Readouts snapshot 2026-12-19"
+    },
+    {
+      "date": "2026-12-19",
+      "line": "Readouts snapshot 2026-12-19"
+    },
+    {
+      "date": "2026-12-19",
+      "line": "coindesk 生产验证：零重复落库；而我自己那次轮询白等了 22 分钟"
+    },
+    {
+      "date": "2026-12-19",
+      "line": "退避的指数封顶：同一个「计数器驱动的无界增长」产品里也中了一次"
+    }
+  ],
+  "research_log_dropped": 1,
+  "q29": {
+    "id": "Q29",
+    "name": "上币公告做空（预注册场景）",
+    "status": "等前向样本",
+    "progress_note": "前向样本按月累积；回填样本按否决条件永不计入分子",
+    "eta_month": "2027-05",
+    "eta_computed_at": "2026-12-20",
+    "eta_is_live": false,
+    "eta_staleness_note": "这是 `eta_computed_at` 那天的读数，**不是每小时重算的**。它随前向样本到货速度漂移，所以必须连 `eta_computed_at` 一起显示。",
+    "eta_caveat": "该日期假设前向效应等于回填效应，而本仓库每一次前向检验都衰减过；若前向只有回填的 70%，需约 9 个月，50% 则约 17 个月（n 按 1/frac² 长）。",
+    "effect_size": null,
+    "effect_size_note": "按用户要求只导出时间表；效应大小不导出。"
+  }
+}

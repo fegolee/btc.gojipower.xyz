@@ -1,0 +1,137 @@
+{
+  "schema_version": "1.0.1",
+  "generated_at": "2026-12-20T12:22:57Z",
+  "baseline": {
+    "mode": "now",
+    "epoch": 1797769371,
+    "iso": "2026-12-20T12:22:51Z",
+    "host_role": "authority",
+    "note": "本机即写入方，年龄按当前时刻算"
+  },
+  "macro": {
+    "as_of": "2026-12-18",
+    "source": "日线底料（美元指数 / 黄金 / 美债 / 稳定币供给）+ BTC 日线",
+    "freshness": {
+      "as_of": "2026-12-18T00:00:00Z",
+      "as_of_epoch": 1797552000,
+      "age_hours": 60.38,
+      "tolerance_hours": 132.0,
+      "is_stale": false,
+      "baseline": "now"
+    },
+    "btc_usd": 45715.6,
+    "dxy": 106.29,
+    "dxy_pct_10y": 93.3,
+    "gold_usd": 3677.9,
+    "gold_pct_10y": 87.9,
+    "btc_gold_oz": 12.43,
+    "curve_10y_3m_pp": 0.689,
+    "ust3m_pp": 4.29,
+    "ust3m_pct_10y": 81.1,
+    "ust10_pp": 4.979,
+    "stablecoin_total_busd": 243.56,
+    "units": {
+      "btc_usd": "USD",
+      "dxy": "指数",
+      "gold_usd": "USD/盎司",
+      "btc_gold_oz": "盎司/BTC",
+      "curve_10y_3m_pp": "百分点",
+      "ust3m_pp": "百分点",
+      "stablecoin_total_busd": "十亿美元",
+      "*_pct_10y": "在 10 年历史上的分位 %"
+    }
+  },
+  "regime_flags": {
+    "as_of": "2026-12-18",
+    "source": "宏观组合判据（计数规则；**切点按用户要求不导出**）",
+    "verdict": "可判",
+    "missing": null,
+    "danger": {
+      "count": 3,
+      "of": 4,
+      "fired": false,
+      "components": {
+        "dxy_20d": true,
+        "curve": false,
+        "rate3m_60d": true,
+        "stable_30d": true
+      }
+    },
+    "bottoming": {
+      "count": 0,
+      "of": 4,
+      "fired": false,
+      "components": {
+        "dxy_20d": false,
+        "curve": false,
+        "rate3m_60d": false,
+        "stable_30d": false
+      }
+    },
+    "note": "事实，零前向权重，不许驱动开仓；4/4 才算发火，而 4/4 在 9.3 年里只出现过 4 段（危险侧）/ 2 段（筑底侧）。分量缺数时整天不判——「不知道」不是「没发火」。"
+  },
+  "orderflow": {
+    "source": "盯盘快照（15 分钟一格）+ 盘口聚合快照",
+    "cvd": {
+      "unit": "占同窗成交额 %（正 = 主动买占优）",
+      "perp_1h": 0.767,
+      "perp_24h": -2.065,
+      "spot_1h": 23.751,
+      "spot_24h": 1.6,
+      "note": "绝对美元口径两侧不可比，故不作为主字段导出"
+    },
+    "funding": {
+      "rate_pct_per_8h": 0.008284,
+      "annualized_pct": 9.071,
+      "change_24h_pp": 0.1816,
+      "source_unit_note": "库里存的是分数，此处已换算成 %。**带周期的量必须连区间读**：0.008284% 是**每 8 小时**的，年化是旁边那个字段。本仓库为这件事付过代价——同一个字段在两个数据源里一个是分数一个是百分数，错了 100 倍并已发到公开渠道六次。"
+    },
+    "open_interest": {
+      "btc": 112983.417,
+      "usd_notional": 5247367924.12,
+      "change_1h_pct": -0.1644,
+      "change_24h_pct": -1.9668,
+      "scope": "单一交易所的 BTCUSDT 永续（不是全市场合计）",
+      "unit_note": "`btc` 是原始读数（基础币数量）；`usd_notional` = btc × 同一行的 price，是**单位换算不是估算**。网站要显示美元请用 usd_notional，别拿 btc 当美元。"
+    },
+    "depth": {
+      "bid_usd": 52005503.16,
+      "ask_usd": 46501454.8,
+      "delta_usd": 5504048.36,
+      "interval": "4h",
+      "range_pct": 1,
+      "market": "spot",
+      "exchanges": [
+        "Binance",
+        "OKX",
+        "Bybit",
+        "Coinbase",
+        "Kraken",
+        "Bitfinex"
+      ],
+      "imbalance": "bid_dominant",
+      "as_of": "2026-12-20T12:22:54Z",
+      "freshness": {
+        "as_of": "2026-12-20T12:22:54Z",
+        "as_of_epoch": 1797769374,
+        "age_hours": -0.0,
+        "tolerance_hours": 2.0,
+        "is_stale": false,
+        "baseline": "now"
+      },
+      "note": "interval 是**实际取到**的粒度，不是请求的那个——网站请按这个字段标注，别写死 1h。"
+    },
+    "freshness": {
+      "as_of": "2026-12-20T12:15:00Z",
+      "as_of_epoch": 1797768900,
+      "age_hours": 0.13,
+      "tolerance_hours": 2.0,
+      "is_stale": false,
+      "baseline": "now"
+    },
+    "as_of": "2026-12-20T12:15:00Z",
+    "price_usd": 46443.7,
+    "basis_pct": -0.0569,
+    "regime": "quiet"
+  }
+}

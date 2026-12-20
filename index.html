@@ -292,84 +292,195 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 {
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// 先转义再加标记：生产方的文案里有 **粗体** 和 `代码`，textContent 会把它们原样印出来
+const md=s=>esc(s).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');
 const tag=(cls,t)=>`<span class="tag ${cls}">${esc(t)}</span>`;
-const dtag=(d)=>d?tag('real','真实数据 · '+d):tag('need','待接数据源');
 const bar=(label,val,max,color,txt,mark)=>`<div class="bar"><div class="t"><span>${esc(label)}</span><span>${esc(txt)}</span></div><div class="track"><div class="fill" style="width:${Math.max(val,0)/max*100}%;background:${color}"></div>${mark!=null?`<div class="mark" style="left:${mark/max*100}%"></div>`:''}</div></div>`;
-const get=f=>fetch('data/'+f,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>null);
-const ago=t=>{const m=Math.max(0,Math.round((Date.now()-new Date(t))/60000));return m<60?m+' 分钟前更新':m<1440?Math.round(m/60)+' 小时前更新':Math.round(m/1440)+' 天前更新'};
 
-function edition(e){
- if(!e){$('upd').innerHTML='<i></i>数据读取失败';return}
- $('upd').innerHTML='<i></i>'+esc(ago(e.generated_at));
- if(Date.now()>new Date(e.expires_at))$('stale').classList.add('on');
- const st={live:['livec','自动更新'],snapshot:['snap','快照'],pending:['pend','待接入']};
- $('feeds').innerHTML=e.feeds.map(f=>`<tr><td><b>${esc(f.name)}</b></td><td class="n"><code>${esc(f.file)}</code></td><td>${esc(f.producer)}</td><td class="n">${esc(f.cadence)}</td><td><span class="tag ${st[f.status][0]}">${esc(st[f.status][1])}${f.as_of?' · '+esc(f.as_of):''}</span></td></tr>`).join('');
- $('edNote').textContent=e.note||'';
+// 两个来源：feed/ 由交易系统（权威机）每小时重写，data/ 是本仓库维护的编辑内容。
+// base 可被 window.GOJI_FEED_BASE 覆盖，所以「同源同步」和「跨域直取」两种接法都不用改代码。
+const FEED=(window.GOJI_FEED_BASE||'feed/'), DATA='data/';
+const get=(b,f)=>fetch(b+f,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>null);
+
+const day=s=>s?String(s).slice(0,10):null;
+// 新鲜度一律读生产方自己算的 freshness：容忍各块不同，这里不另设阈值
+const fr=b=>(b&&b.freshness)||null;
+const dtag=b=>{if(!b)return tag('need','待接数据源');const f=fr(b);
+  if(!f)return tag('real','真实数据'+(b.as_of?' · '+day(b.as_of):''));
+  return tag(f.is_stale?'wait':'real',(f.is_stale?'已超容忍 · ':'真实数据 · ')+day(f.as_of))};
+const ago=t=>{const m=Math.max(0,Math.round((Date.now()-new Date(t))/60000));
+  return m<60?m+' 分钟前更新':m<1440?Math.round(m/60)+' 小时前更新':Math.round(m/1440)+' 天前更新'};
+const MIN='\u2212';                       // 站上别处都用 U+2212，混着 ASCII 连字符会很难看
+const num=(v,d=2)=>v==null?'—':Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-',MIN);
+const pct=(v,d=1)=>v==null?'—':(v>0?'+':'')+Number(v).toFixed(d).replace('-',MIN)+'%';
+
+function edition(mk,st,rs,cs,mo){
+ const feeds=[
+  ['宏观读数','feed/market.json','交易系统宏观取数','每小时',mk&&mk.macro],
+  ['组合判据','feed/market.json','宏观组合判据（切点不导出）','每小时',mk&&mk.regime_flags],
+  ['订单流与杠杆','feed/market.json','交易系统 15 分钟快照','每 15 分钟',mk&&mk.orderflow],
+  ['策略状态','feed/strategies.json','交易系统信号库（和实盘轨迹页同源）','每小时',st&&st.primary],
+  ['资金费 carry','feed/strategies.json','资金费结算序列','每小时',st&&st.carry],
+  ['研究数据层','feed/research.json','研究仓库的体检','每小时',rs&&rs.data_layers&&{freshness:null,as_of:rs.generated_at}],
+  ['本周共识与日程','data/consensus.json','周日例行前瞻','每周日',cs&&{as_of:cs.as_of}],
+  ['行业监测简报','data/monitor.json','监测 Agent 每日帖','每天',mo&&mo.as_of?{as_of:mo.as_of}:null]];
+ $('feeds').innerHTML=feeds.map(([n,f,p,c,b])=>`<tr><td><b>${esc(n)}</b></td><td class="n"><code>${esc(f)}</code></td><td>${esc(p)}</td><td class="n">${esc(c)}</td><td>${dtag(b)}</td></tr>`).join('');
+
+ const gens=[mk,st,rs].filter(Boolean).map(x=>x.generated_at).filter(Boolean);
+ if(!gens.length){$('upd').innerHTML='<i></i>数据读取失败';$('stale').classList.add('on');
+   $('edNote').textContent='读不到交易系统的数据文件。下面各块显示的是最近一次能读到的内容或占位。';return}
+ $('upd').innerHTML='<i></i>'+esc(ago(gens.sort().slice(-1)[0]));
+ const stale=feeds.map(x=>fr(x[4])).filter(Boolean).filter(f=>f.is_stale);
+ if(stale.length)$('stale').classList.add('on');
+ $('edNote').innerHTML=md('`feed/` 下三个文件由交易系统的权威机每小时重写，各块的新鲜度由**生产方自己**按它那一张表的容忍算出来——'
+   +'所以这里不设统一阈值，也不把最旧那块说成最新那块。`data/` 下两个是本仓库维护的编辑内容。');
 }
+
+const COMP={dxy_20d:'美元走强',curve:'收益率曲线变平或倒挂',rate3m_60d:'短端利率还在上行',stable_30d:'稳定币池退潮'};
 function market(m){
- if(!m)return;
- $('mTag').innerHTML=$('mTag2').innerHTML=dtag(m.as_of);
- $('nowT').textContent=m.now.title;$('nowX').textContent=m.now.text;
- $('crit').innerHTML=m.criteria.map(([o,t])=>`<li class="${o?'on1':'off1'}"><b>${o?'✓':'·'}</b><span>${esc(t)}</span></li>`).join('');
- $('watch').innerHTML=m.watch.map(w=>`<div style="margin-bottom:12px"><div style="font:500 13px var(--mono);color:var(--cy)">${esc(w.when)}</div><b>${esc(w.what)}</b><div style="color:var(--mut);font-size:14px">${esc(w.note)}</div></div>`).join('');
- $('macro').innerHTML=m.macro.map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td><td class="n">${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('');
- $('fTag').innerHTML=dtag(m.flow&&m.flow.as_of);
- $('flow').innerHTML=(m.flow?m.flow.items:[['现货与合约 CVD'],['资金费率与持仓量'],['盘口深度变化']]).map(x=>`<div class="card"><p class="q">${esc(x[0])}</p><p class="big" style="color:var(--mut)">${esc(x[1]??'—')}</p><p class="note" style="margin:0">${esc(x[2]??'每 15 分钟已有快照，等对外接口')}</p></div>`).join('');
+ $('mTag').innerHTML=dtag(m&&m.macro);$('mTag2').innerHTML=dtag(m&&m.regime_flags);
+ $('fTag').innerHTML=dtag(m&&m.orderflow);
+ if(!m){ // 读不到时每一块都要自己说出来——空着看起来像坏了，而不像说清楚了
+  $('nowT').textContent='读不到宏观读数';
+  $('nowX').textContent='取不到 feed/market.json。这里不显示上一次的值，因为没有办法告诉你它有多旧。';
+  $('crit').innerHTML='<li class="off1"><b>·</b><span>取不到判据</span></li>';
+  $('macro').innerHTML='<tr><td colspan="4">读不到 feed/market.json。</td></tr>';
+  $('flow').innerHTML='<div class="empty">读不到 feed/market.json。</div>';return}
+
+ const g=m.regime_flags;
+ if(g&&g.verdict==='可判'&&g.danger){
+  const d=g.danger,b=g.bottoming;
+  $('nowT').textContent=`危险侧 ${d.count}/${d.of}，筑底侧 ${b.count}/${b.of}`;
+  const on=Object.keys(d.components).filter(k=>d.components[k]).map(k=>COMP[k]||k);
+  $('nowX').textContent=`${on.join('、')}。${d.of}/${d.of} 才算发火，而 ${d.of}/${d.of} 在 9.3 年里只出现过 4 段。`;
+  // 读数：生产方只导布尔。curve 能从宏观表推，其余三个没有就只印名字——
+  // **不编一个数**，也不把「没有读数」说成「读数是零」。
+  const rd=g.readings||{};
+  if(rd.curve==null&&m.macro&&m.macro.curve_10y_3m_pp!=null)rd.curve=m.macro.curve_10y_3m_pp;
+  $('crit').innerHTML=Object.keys(d.components).map(k=>{
+    const o=d.components[k],v=rd[k];
+    const t=(COMP[k]||k)+(v==null?'':`（${(v>0?'+':'')+Number(v).toFixed(2)}${k==='dxy_20d'||k==='stable_30d'?'%':''}）`);
+    return `<li class="${o?'on1':'off1'}"><b>${o?'✓':'·'}</b><span>${esc(t)}</span></li>`}).join('');
+ }else{
+  $('nowT').textContent='组合判据：不可判';
+  $('nowX').textContent=(g&&g.missing?`缺数的分量：${g.missing.join('、')}。`:'')+'任一分量缺数时整天不判——把「不知道」读成「安全」是另一回事。';
+  $('crit').innerHTML='<li class="off1"><b>·</b><span>这一轮不可判</span></li>';
+ }
+
+ const mc=m.macro;
+ $('macro').innerHTML=!mc?'':[
+  ['BTC',num(mc.btc_usd,0),'',''],
+  ['美元指数',num(mc.dxy),mc.dxy_pct_10y==null?'':mc.dxy_pct_10y.toFixed(1)+'%',''],
+  ['黄金',num(mc.gold_usd),mc.gold_pct_10y==null?'':mc.gold_pct_10y.toFixed(1)+'%',''],
+  ['BTC / 黄金',num(mc.btc_gold_oz)+' 盎司','','和纯 BTC 动量几乎重合'],
+  ['10 年 − 3 个月利差',(mc.curve_10y_3m_pp>0?'+':'')+num(mc.curve_10y_3m_pp),'','变平或倒挂才算发火'],
+  ['3 个月利率',num(mc.ust3m_pp)+'%',mc.ust3m_pct_10y==null?'':mc.ust3m_pct_10y.toFixed(1)+'%',''],
+  ['稳定币总量','$'+num(mc.stablecoin_total_busd,1)+'B','','']
+ ].map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td><td class="n">${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('');
+
+ const o=m.orderflow;
+ $('flow').innerHTML=!o?'<div class="empty">订单流还没接到这个页面。</div>':[
+  ['资金费率',o.funding?pct(o.funding.rate_pct_per_8h,4)+' / 8h':'—',o.funding?`年化 ${pct(o.funding.annualized_pct)}；24h 变化 ${pct(o.funding.change_24h_pp,3)}`:''],
+  ['持仓量',o.open_interest?num(o.open_interest.btc,0)+' BTC':'—',o.open_interest?`名义 $${(o.open_interest.usd_notional/1e9).toFixed(2)}B；24h ${pct(o.open_interest.change_24h_pct)}；${o.open_interest.scope||''}`:''],
+  ['盘口深度',o.depth?`买 $${(o.depth.bid_usd/1e6).toFixed(1)}M / 卖 $${(o.depth.ask_usd/1e6).toFixed(1)}M`:'—',o.depth?`${o.depth.interval} 粒度，±${o.depth.range_pct}%，${(o.depth.exchanges||[]).length} 家现货`:''],
+  ['现价与基差',o.price_usd?'$'+num(o.price_usd,0):'—',o.basis_pct==null?'':`基差 ${pct(o.basis_pct,4)}；状态 ${esc(o.regime||'')}`]
+ ].map(x=>`<div class="card"><p class="q">${esc(x[0])}</p><p class="big">${esc(x[1])}</p><p class="note" style="margin:0">${esc(x[2])}</p></div>`).join('');
 }
+
 function consensus(c){
- if(!c)return;
+ $('cTag').innerHTML=dtag(c&&{as_of:c.as_of});
+ if(!c){$('events').innerHTML='<div class="empty">读不到 data/consensus.json。</div>';return}
  $('cH').textContent='本周共识与日程 · '+c.week;
- $('cTag').innerHTML=dtag(c.as_of);
  $('nCons').textContent=c.events.filter(e=>e.key).length+' 个关键日';
  $('cOne').textContent=c.one_line;
  $('events').innerHTML=c.events.map(e=>`<div class="ev${e.key?' key':''}"><div class="d">${esc(e.day)}</div><ul>${e.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('');
  const L={bull:'偏多',bear:'偏空',squeeze:'轧空风险'};
- $('views').innerHTML=c.views.map(v=>`<div class="view"><div><div>${esc(v.text)}</div><div class="w">${esc(v.who)} · ${esc(v.date)}</div></div><span class="tag ${esc(v.lean)}">${esc(L[v.lean]||'')}</span></div>`).join('')+`<p class="note">来源：${esc(c.source)}</p>`;
+ $('views').innerHTML=c.views.map(v=>`<div class="view"><div><div>${esc(v.text)}</div><div class="w">${esc(v.who)} · ${esc(v.date)}</div></div><span class="tag ${esc(v.lean)}">${esc(L[v.lean]||v.lean)}</span></div>`).join('');
  $('checks').innerHTML=c.checks.map(k=>`<div class="card"><p class="q">${esc(k.what)}</p><p style="margin:0">${esc(k.how)}</p></div>`).join('');
+ // 「接下来看什么」直接从日程的关键日渲染——原来它是 market.watch 里另写一份，
+ // 而同一件事（Deribit 到期）于是写在两处。**一个日程只许有一个出处。**
+ $('watch').innerHTML=c.events.filter(e=>e.key).map(e=>
+   `<div style="margin-bottom:14px"><div style="font:500 13px var(--mono);color:var(--cy)">${esc(e.day)}</div>`
+   +e.items.map(i=>`<div style="color:var(--mut);font-size:14px;margin-top:2px">${esc(i)}</div>`).join('')+`</div>`
+ ).join('')||'<div class="empty">本周没有登记关键日。</div>';
 }
+
+const N_TARGET=100;                       // 准入标准第一条，是本站定的门槛，不是交易系统的数据
+const LINE_TAG=l=>/已停|关闭/.test(l)?'closed':/等|待/.test(l)?'wait':/为正|在跑/.test(l)?'real':'wait';
 function strategies(s){
- if(!s)return;
- const p=s.primary,gap=(p.win-p.breakeven).toFixed(1);
+ $('sTag').innerHTML=dtag(s&&s.primary);
+ if(!s||!s.primary){$('strat').innerHTML='<tr><td colspan="5">读不到 feed/strategies.json。</td></tr>';return}
+ const p=s.primary,gap=(p.not_loss_rate_pct-p.breakeven_win_rate_pct).toFixed(1);
  $('h1').innerHTML=`还没有策略过线。<br>主力候选的胜率比保本线低 ${esc(Math.abs(gap))} 个百分点。`;
  $('nPass').textContent='0 过线';
- $('kpis').innerHTML=[[`${p.n}<span style="font-size:18px;color:var(--mut)"> / ${p.n_target}</span>`,esc(p.name)+' 前瞻样本',''],[esc(gap)+'pp','胜率对保本线','var(--hot)'],[esc(p.r_per_trade)+'R','每笔平均结果','var(--am)']].map(([v,l,c])=>`<div class="kpi"><div class="v" style="color:${c||'inherit'}">${v}</div><div class="l">${l}</div></div>`).join('');
+ $('kpis').innerHTML=[
+   [`${p.n}<span style="font-size:18px;color:var(--mut)"> / ${N_TARGET}</span>`,esc(p.name)+' 前瞻样本',''],
+   [esc(gap)+'pp','胜率对保本线','var(--hot)'],
+   [esc(p.r_per_trade)+'R','每笔平均结果','var(--am)']
+ ].map(([v,l,c])=>`<div class="kpi"><div class="v"${c?` style="color:${c}"`:''}>${v}</div><div class="l">${l}</div></div>`).join('');
  $('heroT').textContent=p.name+'：胜率对保本线';
- $('heroBars').innerHTML=[bar('不亏的比例',p.win,60,'var(--hot)',p.win+'%'),bar(`保本胜率（实测盈亏比 ${p.rr}）`,p.breakeven,60,'var(--mut)',p.breakeven+'%'),bar(`保本胜率（设计盈亏比 ${p.rr_design}）`,+(100/(p.rr_design+1)).toFixed(1),60,'var(--line2)',(100/(p.rr_design+1)).toFixed(1)+'%')].join('');
- $('heroN').textContent=`数据截至 ${s.as_of}。实测盈亏比低于设计，保本线就被抬高了。`;
- $('sTag').innerHTML=dtag(s.as_of);
- $('strat').innerHTML=s.rows.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${tag(r.tag,r.tagText)}</td><td class="n">${esc(r.n)}</td><td>${esc(r.key)}</td><td>${esc(r.verdict)}</td></tr>`).join('');
+ $('heroBars').innerHTML=[
+   bar('不亏的比例',p.not_loss_rate_pct,60,'var(--hot)',p.not_loss_rate_pct+'%'),
+   bar(`保本胜率（实测盈亏比 ${p.rr_actual}）`,p.breakeven_win_rate_pct,60,'var(--mut)',p.breakeven_win_rate_pct+'%'),
+   bar(`保本胜率（设计盈亏比 ${p.rr_design}）`,100/(p.rr_design+1),60,'var(--line2)',(100/(p.rr_design+1)).toFixed(1)+'%')
+ ].join('');
+ $('heroN').innerHTML=md(`数据截至 ${day(fr(p)?fr(p).as_of:p.last_trade)}。`+(p.note||''));
+ $('strat').innerHTML=(s.lines||[]).map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${tag(LINE_TAG(r.label||''),r.label||'')}</td><td class="n">${esc(r.sample)}</td><td>${esc(r.headline||'—')}</td><td>${esc(r.verdict)}</td></tr>`).join('');
  $('exT').textContent=`${p.name}：出场分布（n = ${p.n}）`;
- const col=['var(--ok)','var(--hot)','var(--am)'];
- $('exitBars').innerHTML=p.exits.map((e,i)=>bar(`${e[0]} ${e[1]} 笔，合计 ${e[3]}`,e[2],100,col[i],e[2]+'%')).join('');
- $('rules').textContent=p.rules;
- $('carryBars').innerHTML=s.carry.map(([l,v])=>bar(l,v,13,v<1?'var(--mut)':'var(--cy)',(v>0?'+':'')+v+'%')).join('');
- $('carryN').textContent=s.carry_note;
+ const col={tp:'var(--ok)',stop:'var(--hot)',timeout:'var(--am)'},nm={tp:'打到目标',stop:'触发止损',timeout:'到期平仓'};
+ $('exitBars').innerHTML=(p.exits||[]).map(e=>bar(`${nm[e.outcome]||e.outcome} ${e.n} 笔，合计 ${e.r_total}R`,e.share_pct,100,col[e.outcome]||'var(--mut)',e.share_pct+'%')).join('');
+ const gm=p.geometry||{};
+ $('rules').textContent=[gm.side,gm.stop_pct!=null?`止损 −${gm.stop_pct}%、目标 +${(gm.stop_pct*gm.rr).toFixed(0)}%`:null,
+   gm.hold_hours?`时限 ${gm.hold_hours} 小时`:null,gm.fee_pct_round_trip!=null?`来回费 ${gm.fee_pct_round_trip}%`:null].filter(Boolean).join('；')+'。';
+ const cw=(s.carry&&s.carry.windows)||[];
+ $('carryBars').innerHTML=cw.map(w=>bar(w.window,w.annualized_pct,13,w.annualized_pct<1?'var(--mut)':'var(--cy)',pct(w.annualized_pct)+'/年')).join('');
+ $('carryN').innerHTML=md((s.carry&&s.carry.note)||'');
  $('conds').innerHTML=[
-  ['至少 100 个前瞻决策',`现在 ${p.n} 个，还差 ${Math.max(p.n_target-p.n,0)} 个。`,p.n>=p.n_target?tag('real','过了'):tag('wait',`${p.n} / ${p.n_target}`),`<div class="prog"><i style="width:${Math.min(p.n/p.n_target*100,100)}%"></i></div>`],
-  ['扣费后净期望大于 0，自助法置信区间下限也大于 0',`每笔 ${p.r_per_trade}R，实测胜率比保本线低 ${Math.abs(gap)} 个百分点。`,p.r_per_trade>0?tag('wait','待检验'):'<span class="tag" style="color:var(--hot)">没过</span>',''],
+  [`至少 ${N_TARGET} 个前瞻决策`,`现在 ${p.n} 个，还差 ${Math.max(N_TARGET-p.n,0)} 个。`,p.n>=N_TARGET?tag('real','过了'):tag('wait',`${p.n} / ${N_TARGET}`),`<div class="prog"><div style="width:${Math.min(p.n/N_TARGET*100,100)}%"></div></div>`],
+  ['扣费后净期望大于 0，自助法置信区间下限也大于 0',`每笔 ${p.r_per_trade}R，实测胜率比保本线低 ${Math.abs(gap)} 个百分点。`,p.r_per_trade>0?tag('wait','待验'):tag('closed','没过'),''],
   ['去掉贡献最大的一笔之后仍然成立','期望是负的时候这条没有意义。',tag('closed','未测'),''],
-  ['按实测盈亏比计算',`实测 ${p.rr}，设计 ${p.rr_design}。本站的保本线都用实测值。`,tag('real','已按此算'),''],
+  ['按实测盈亏比计算',`实测 ${p.rr_actual}，设计 ${p.rr_design}。本站的保本线都用实测值。`,tag('real','已按此算'),''],
   ['两个波动区间各至少 25 个决策，跨度六个月','还没有按波动区间拆过样本。',tag('closed','未测'),''],
   ['年化夏普至少 1.0','期望为负时夏普也为负，样本够了再正式算。',tag('closed','未测'),'']
  ].map(([t,d,st,pg],i)=>`<div class="cond"><div class="i">${i+1}</div><div><b>${esc(t)}</b><div style="color:var(--mut);font-size:15px">${esc(d)}</div>${pg}</div>${st}</div>`).join('');
 }
+
+const LAYER={flow_1m:'订单流 1 分钟（现货/合约 CVD）',metrics_5m:'持仓量 5 分钟',funding:'资金费结算',
+ dvol_1h:'隐含波动率 1 小时',footprint_1h:'价格档买卖分离 1 小时',option_skew:'期权偏斜',
+ market_watch:'盯盘快照（15 分钟）',macro_1d:'宏观日线（美元/利率/黄金）',etf_flow_1d:'现货 ETF 资金流',
+ stablecoin_1d:'稳定币总市值',exch_balance_1d:'交易所 BTC 余额'};
+const GROUP={orderflow:'订单流',macro:'宏观'};
 function research(r){
- if(!r)return;
- $('rTag').innerHTML=dtag(r.as_of);
- $('layers').innerHTML=r.layers.map(l=>`<tr><td><b>${esc(l[0])}</b></td><td>${esc(l[1])}</td><td class="n">${esc(l[2])}</td><td>${tag('real',l[3])}</td></tr>`).join('');
- $('log').innerHTML=r.log.map(([d,t])=>`<div class="step"><div class="d">${esc(d)}</div><div>${esc(t)}</div></div>`).join('');
- $('q29').innerHTML=r.q29.map(([d,t])=>`<div class="step"><div class="d">${esc(d)}</div><div>${esc(t)}</div></div>`).join('');
+ $('rTag').innerHTML=dtag(r&&{as_of:r.generated_at});
+ if(!r){$('layers').innerHTML='<tr><td colspan="4">读不到 feed/research.json。</td></tr>';return}
+ $('layers').innerHTML=(r.data_layers||[]).map(l=>{const f=l.freshness||{};
+   return `<tr><td><b>${esc(LAYER[l.key]||l.key)}</b></td><td>${esc(GROUP[l.group]||l.group)}</td><td class="n">${esc(Number(l.rows||0).toLocaleString('en-US'))}</td><td>${tag(l.fresh?'real':'wait',l.fresh?'在容忍内':'已超容忍')} <span class="n" style="color:var(--mut);font-size:12px">${esc(f.age_hours!=null?f.age_hours.toFixed(1)+'h / '+f.tolerance_hours+'h':'')}</span></td></tr>`}).join('');
+ // 提交标题直接来自 git，merge 那些既是噪声又带着仓库与分支名
+ const lg=(r.research_log||[]).filter(x=>!/^Merge (branch|pull request)/.test(x.line||''));
+ $('log').innerHTML=lg.map(x=>`<div class="step"><div class="d">${esc(x.date)}</div><div>${esc(x.line)}</div></div>`).join('')||'<div class="empty">还没有研究日志。</div>';
+ const q=r.q29;
+ $('q29').innerHTML=!q?'<div class="empty">还没有预注册场景的时间表。</div>':
+  [['场景',`${q.id}　${q.name}`],['状态',q.status+(q.progress_note?'　—　'+q.progress_note:'')],
+   ['预计出裁决',`${q.eta_month}　（算于 ${q.eta_computed_at}${q.eta_is_live?'' : '，不是每小时重算的'}）`],
+   ['为什么要连「算于」一起看',q.eta_staleness_note||''],['这个日期的前提',q.eta_caveat||''],
+   ['效应大小',q.effect_size==null?(q.effect_size_note||'不导出'):String(q.effect_size)]]
+  .map(([d,t])=>`<div class="step"><div class="d">${esc(d)}</div><div>${md(t)}</div></div>`).join('');
 }
+
 function monitor(m){
- $('moTag').innerHTML=dtag(m&&m.as_of);
+ $('moTag').innerHTML=dtag(m&&m.as_of?{as_of:m.as_of}:null);
  const ps=(m&&m.posts)||[];
- $('posts').innerHTML=ps.length?ps.map(p=>`<div class="step"><div class="d">${esc(p.date)}</div><div>${esc(p.text)}</div></div>`).join(''):'<div class="empty">每日简报还没有接到这个站。接上监测 Agent 的输出后，这里自动显示最近 7 天的简报。</div>';
+ $('posts').innerHTML=ps.length?ps.map(p=>`<div class="step"><div class="d">${esc(p.date)}</div><div>${esc(p.text)}</div></div>`).join(''):'<div class="empty">每日简报还没有接到这个页面。</div>';
 }
-$('princ').innerHTML=[['门槛先定','六个条件在看结果之前就写死，只算前瞻记录。'],['每个数写日期','快照会过期，每一块都标了数据日期和来源。'],['测不了就说测不了','样本不够时不下结论，功效不足不当成被证伪。'],['没过线不卖','条件没满足之前，不出售任何信号或服务。']].map(([t,p])=>`<div><h3>${t}</h3><p>${p}</p></div>`).join('');
+
+$('princ').innerHTML=[['门槛先定','六个条件在看结果之前就写死，只算前瞻记录。'],['每个数写日期','快照会过期，每一块都标了数据日期和来源。'],['不给信号','这里只有研究读数，没有买卖建议，也没有跟单。'],['做不到就说做不到','缺数据的地方写「待接数据源」，不填估算值。']]
+ .map(([t,d])=>`<div class="card"><p class="q">${esc(t)}</p><p style="margin:0">${esc(d)}</p></div>`).join('');
 const tabs=['today','consensus','strategies','research','monitor','bar','data'];
-const show=()=>{const h=location.hash.slice(1);const k=tabs.includes(h)?h:'today';tabs.forEach(t=>$('t-'+t).classList.toggle('on',t===k));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+k));};
+const show=()=>{const h=location.hash.slice(1);const k=tabs.includes(h)?h:'today';tabs.forEach(t=>$('t-'+t).classList.toggle('on',t===k));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+k))};
 addEventListener('hashchange',show);show();
-const load=()=>Promise.all(['edition','market','consensus','strategies','research','monitor'].map(f=>get(f+'.json'))).then(([e,m,c,s,r,mo])=>{edition(e);market(m);consensus(c);strategies(s);research(r);monitor(mo)});
+const load=()=>Promise.all([get(FEED,'market.json'),get(FEED,'strategies.json'),get(FEED,'research.json'),
+                            get(DATA,'consensus.json'),get(DATA,'monitor.json')])
+ .then(([mk,st,rs,cs,mo])=>{market(mk);strategies(st);research(rs);consensus(cs);monitor(mo);edition(mk,st,rs,cs,mo)});
 load();setInterval(load,5*60*1000);
 }
 </script>

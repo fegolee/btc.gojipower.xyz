@@ -1,0 +1,165 @@
+{
+  "schema_version": "1.0.1",
+  "generated_at": "2026-12-20T12:22:58Z",
+  "baseline": {
+    "mode": "now",
+    "epoch": 1797769371,
+    "iso": "2026-12-20T12:22:51Z",
+    "host_role": "authority",
+    "note": "本机即写入方，年龄按当前时刻算"
+  },
+  "disclaimer": "全部处于研究测试阶段。场景检验记账表上过族门槛的条目是 **0 个**。这些数字是研究读数，不构成任何交易建议，也不是跟单信号。",
+  "primary": {
+    "key": "joint_state",
+    "name": "联合状态",
+    "label": "正在研究测试",
+    "status": "在跑（不上真钱）",
+    "source": "逐笔记录（每小时评估、出信号才落）",
+    "freshness": {
+      "as_of": "2026-12-19T10:00:00Z",
+      "as_of_epoch": 1797674400,
+      "age_hours": 26.38,
+      "tolerance_hours": 48.0,
+      "is_stale": false,
+      "baseline": "now"
+    },
+    "first_trade": "2026-09-20T17:00:00Z",
+    "last_trade": "2026-12-19T10:00:00Z",
+    "n": 84,
+    "not_loss_rate_pct": 36.9,
+    "breakeven_win_rate_pct": 43.1,
+    "rr_actual": 1.323,
+    "rr_design": 2.0,
+    "r_per_trade": -0.1493,
+    "r_total": -12.5406,
+    "exits": [
+      {
+        "outcome": "tp",
+        "n": 19,
+        "share_pct": 22.6,
+        "r_total": 36.86,
+        "r_mean": 1.94
+      },
+      {
+        "outcome": "timeout",
+        "n": 13,
+        "share_pct": 15.5,
+        "r_total": 5.7194,
+        "r_mean": 0.44
+      },
+      {
+        "outcome": "stop",
+        "n": 52,
+        "share_pct": 61.9,
+        "r_total": -55.12,
+        "r_mean": -1.06
+      }
+    ],
+    "geometry": {
+      "stop_pct": 1.0,
+      "rr": 2.0,
+      "hold_hours": 24,
+      "fee_pct_round_trip": 0.06,
+      "side": "只做多"
+    },
+    "note": "保本胜率由**实测**净盈亏比算出，不是设计盈亏比那个 33.3%——到期那一臂几乎不付钱，把实际盈亏比拉到设计值以下。两个数不可互换。"
+  },
+  "carry": {
+    "key": "carry",
+    "name": "资金费 carry（多现货 / 空永续）",
+    "label": "实测为正，闸门未开",
+    "source": "资金费结算序列（8 小时一期）",
+    "freshness": {
+      "as_of": "2026-12-20T08:00:00Z",
+      "as_of_epoch": 1797753600,
+      "age_hours": 4.38,
+      "tolerance_hours": 14.0,
+      "is_stale": false,
+      "baseline": "now"
+    },
+    "unit": "%/年，**名义**口径",
+    "windows": [
+      {
+        "window": "全历史",
+        "periods": 4349,
+        "cumulative_pct": 28.233,
+        "annualized_pct": 7.108
+      },
+      {
+        "window": "365 天",
+        "periods": 1096,
+        "cumulative_pct": 3.49,
+        "annualized_pct": 3.487
+      },
+      {
+        "window": "180 天",
+        "periods": 541,
+        "cumulative_pct": 2.806,
+        "annualized_pct": 5.679
+      },
+      {
+        "window": "90 天",
+        "periods": 271,
+        "cumulative_pct": 1.18,
+        "annualized_pct": 4.769
+      },
+      {
+        "window": "30 天",
+        "periods": 91,
+        "cumulative_pct": 0.317,
+        "annualized_pct": 3.809
+      }
+    ],
+    "note": "名义口径。每 1 元名义要约 1.655 元本金（现货与合约是两个独立钱包，现货腿不给永续腿做保证金），所以按**本金**口径要再除以 1.655。与杠杆无关的收益/回撤比两个口径相同。"
+  },
+  "lines": [
+    {
+      "key": "flow_filter",
+      "name": "四票筛选",
+      "label": "已停",
+      "sample": "60 笔已结",
+      "headline": "每笔 −0.69%",
+      "verdict": "关闭（2026-12-18）：四张票没有一张在样本外与前向同时过费用墙并同号；全历史重放三段净每笔单调变坏"
+    },
+    {
+      "key": "listing_short",
+      "name": "上币公告做空",
+      "label": "预注册中",
+      "sample": "前向样本累积中",
+      "headline": null,
+      "verdict": "等前向样本到门槛；效应大小按用户要求不导出"
+    },
+    {
+      "key": "upbit_warning",
+      "name": "警告公告做空",
+      "label": "测试中",
+      "sample": "46 条",
+      "headline": null,
+      "verdict": "不登记：主判据最大只到族门槛的 92%"
+    },
+    {
+      "key": "watch_notes",
+      "name": "盯盘预写裁决",
+      "label": "在跑",
+      "sample": "切点前向记录 235 条",
+      "headline": "切点 +3.08σ",
+      "verdict": "未过族门槛 3.355σ（92%）；预测的是「碰没碰」，按构造零方向含量"
+    },
+    {
+      "key": "geometry",
+      "name": "几何（止损 / 盈亏比 / 时限）",
+      "label": "已闭合",
+      "sample": "34,448 个锚点",
+      "headline": null,
+      "verdict": "关闭：等比缩放在鞅下是空操作；五个变体前向段最大 |σ| 1.75 < 族门槛 2.50"
+    },
+    {
+      "key": "order_flow_entry",
+      "name": "订单流当入场判据",
+      "label": "已闭合",
+      "sample": "20 因子 × 4 年",
+      "headline": null,
+      "verdict": "关闭：24h 上 ΣR² 等于噪声地板；1h 上信号真实（最强 5.79σ）而只值手续费的 0.21 倍"
+    }
+  ]
+}
