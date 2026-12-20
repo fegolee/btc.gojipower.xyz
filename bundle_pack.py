@@ -1,0 +1,86 @@
+import argparse, datetime as dt, fcntl, json, math, os, re, tempfile
+from pathlib import Path
+FILES=('market','strategies','research')
+REV=re.compile(r'[0-9a-f]{40}\Z')
+DENY=re.compile(r'private|password|secret|api.?key|credential|token|wallet|email|account|headers',re.I)
+SECRET=re.compile(r'-----BEGIN|(?:gh[pousr]_|sk-)[A-Za-z0-9_-]{16,}|[\w.%+-]+@[\w.-]+\.[a-z]{2,}|[\x00-\x08\x0b\x0c\x0e-\x1f]',re.I)
+MAX=512*1024
+def die(msg): raise ValueError(msg)
+def unique(pairs):
+ d={}
+ for k,v in pairs:
+  if k in d: die('duplicate field')
+  d[k]=v
+ return d
+def load(p):
+ with p.open('rb') as f: raw=f.read(MAX+1)
+ if len(raw)>MAX: die('oversize input')
+ return json.loads(raw,object_pairs_hook=unique,parse_constant=lambda s:die('non-finite JSON'))
+def stamp(s):
+ if type(s) is not str or not re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z',s): die('invalid UTC timestamp')
+ return dt.datetime.fromisoformat(s[:-1]+'+00:00')
+def projection(v,samples,depth=0):
+ if depth>14: die('too deep')
+ types={type(x) for x in samples if x is not None}
+ if v is None: return None
+ if type(v) not in types and not (type(v) in (int,float) and types.intersection((int,float))) and (types or type(v) not in (str,int,float,bool)): die('unexpected field type')
+ if type(v) is str:
+  if len(v)>500 or SECRET.search(v): die('unapproved text')
+  return v
+ if type(v) in (int,float):
+  if not math.isfinite(v) or abs(v)>1e18: die('invalid number')
+  return v
+ if type(v) is bool: return v
+ if type(v) is dict:
+  known={k for d in samples if type(d) is dict for k in d if not DENY.search(k)}
+  return {k:projection(v[k],[d[k] for d in samples if type(d) is dict and k in d],depth+1) for k in v if k in known}
+ if type(v) is list:
+  if len(v)>1000: die('array longer than public limit')
+  sample=[x for a in samples if type(a) is list for x in a]
+  if v and not sample: die('unapproved nonempty array')
+  return [projection(x,sample,depth+1) for x in v]
+ die('unsupported field')
+def pack(src,reference,rev,now):
+ if not REV.fullmatch(rev): die('invalid commit')
+ data={k:projection(load(src/(k+'.json')),[load(reference/(k+'.json'))]) for k in FILES}
+ for k,v in data.items():
+  if type(v) is not dict or not re.fullmatch(r'1\.\d+\.\d+',v.get('schema_version','')): die('unsupported schema')
+  if stamp(v.get('generated_at'))>now+dt.timedelta(minutes=2): die('future generation')
+  b=v.get('baseline')
+  if type(b) is not dict or b.get('mode') not in ('now','snapshot') or type(b.get('epoch')) is not int or stamp(b.get('iso')).timestamp()!=b['epoch'] or b['epoch']>stamp(v['generated_at']).timestamp(): die('invalid baseline')
+ if len({v['generated_at'] for v in data.values()})!=1 or len({v['schema_version'] for v in data.values()})!=1 or len({(v['baseline']['mode'],v['baseline']['epoch'],v['baseline'].get('host_role')) for v in data.values()})!=1: die('mixed batch')
+ p=data['strategies'].get('primary',{})
+ if type(p.get('n')) is not int or type(p.get('not_loss_n')) is not int or not 0<=p['not_loss_n']<=p['n'] or type(p.get('trades')) is not list or len(p['trades'])!=p['n']: die('invalid trade counts')
+ if not all(t.get('side') in ('long','short') and type(t.get('ts_epoch')) is int and
+            type(t.get('entry')) in (int,float) and t['entry']>0 and
+            type(t.get('net_r')) in (int,float)
+            for t in p['trades']): die('invalid trade records')
+ if not all(type(data[k].get(f)) is t for k,f,t in [('market','orderflow',dict),('market','macro',dict),('research','data_layers',list)]): die('missing public section')
+ return dict(commit=rev,generated_at=data['market']['generated_at'],**data)
+def publish(bundle,dst,interrupted=False):
+ with (dst.parent/'.publish.lock').open('a') as lock:
+  fcntl.flock(lock,fcntl.LOCK_EX)
+  return _publish(bundle,dst,interrupted)
+def _publish(bundle,dst,interrupted=False):
+ if dst.exists():
+  old=load(dst)
+  if stamp(old['generated_at'])>=stamp(bundle['generated_at']): return False
+ payload=(json.dumps(bundle,ensure_ascii=False,allow_nan=False,separators=(',',':'))+'\n').encode()
+ if len(payload)>MAX: die('oversize bundle')
+ fd,f=tempfile.mkstemp(dir=dst.parent,prefix='.bundle-')
+ try:
+  with os.fdopen(fd,'wb') as out:
+   out.write(payload);out.flush();os.fsync(out.fileno())
+   os.fchmod(out.fileno(),0o644)
+  if interrupted: die('test: interrupted before publish')
+  os.replace(f,dst)
+  fd=os.open(dst.parent,os.O_RDONLY)
+  try: os.fsync(fd)
+  finally: os.close(fd)
+ finally:
+  if os.path.exists(f): os.unlink(f)
+ return True
+def main():
+ a=argparse.ArgumentParser();a.add_argument('source',type=Path);a.add_argument('reference',type=Path);a.add_argument('commit');a.add_argument('destination',type=Path);args=a.parse_args()
+ print('published' if publish(pack(args.source,args.reference,args.commit,dt.datetime.now(dt.timezone.utc)),args.destination) else 'unchanged')
+if __name__=='__main__': main()

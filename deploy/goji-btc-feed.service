@@ -1,0 +1,18 @@
+[Unit]
+Description=GojiPower BTC public research feed updater
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=goji-btc-feed
+Group=goji-btc-feed
+ExecStart=/opt/gojipower-btc-feed/sync_feed.sh /srv/gojipower-btc-feed
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/srv/gojipower-btc-feed
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0077

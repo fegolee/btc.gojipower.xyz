@@ -1,10 +1,10 @@
 {
-  "schema_version": "1.2.0",
-  "generated_at": "2026-12-20T17:29:13Z",
+  "schema_version": "1.4.0",
+  "generated_at": "2026-12-20T18:42:37Z",
   "baseline": {
     "mode": "now",
-    "epoch": 1797787746,
-    "iso": "2026-12-20T17:29:06Z",
+    "epoch": 1797792150,
+    "iso": "2026-12-20T18:42:30Z",
     "host_role": "authority",
     "note": "本机即写入方，年龄按当前时刻算"
   },
@@ -18,7 +18,7 @@
     "freshness": {
       "as_of": "2026-12-20T10:00:00Z",
       "as_of_epoch": 1797760800,
-      "age_hours": 7.49,
+      "age_hours": 8.71,
       "is_stale": false,
       "tolerance_hours": 48.0,
       "baseline_mode": "now",
@@ -27,7 +27,9 @@
     "first_trade": "2026-09-20T17:00:00Z",
     "last_trade": "2026-12-20T10:00:00Z",
     "n": 85,
+    "not_loss_n": 32,
     "not_loss_rate_pct": 37.6,
+    "hold_median_h": 9.75,
     "breakeven_win_rate_pct": 42.7,
     "rr_actual": 1.339,
     "rr_design": 2.0,
@@ -39,21 +41,1631 @@
         "n": 20,
         "share_pct": 23.5,
         "r_total": 38.8,
-        "r_mean": 1.94
+        "r_mean": 1.94,
+        "hold_median_h": 3.99
       },
       {
         "outcome": "timeout",
         "n": 13,
         "share_pct": 15.3,
         "r_total": 5.7194,
-        "r_mean": 0.44
+        "r_mean": 0.44,
+        "hold_median_h": 24.07
       },
       {
         "outcome": "stop",
         "n": 52,
         "share_pct": 61.2,
         "r_total": -55.12,
-        "r_mean": -1.06
+        "r_mean": -1.06,
+        "hold_median_h": 7.47
+      }
+    ],
+    "trades": [
+      {
+        "ts": "2026-09-20T17:00:00Z",
+        "ts_epoch": 1789923600,
+        "side": "long",
+        "entry": 81167.7,
+        "stop": 80356.02,
+        "target": 82791.05,
+        "outcome": "tp",
+        "net_r": 1.94,
+        "resolved_at": "2026-09-21T09:15:53Z",
+        "resolved_at_epoch": 1789982153,
+        "hold_h": 16.26
+      },
+      {
+        "ts": "2026-09-21T17:00:00Z",
+        "ts_epoch": 1790010000,
+        "side": "long",
+        "entry": 85975.3,
+        "stop": 85115.55,
+        "target": 87694.81,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-09-22T05:39:07Z",
+        "resolved_at_epoch": 1790055547,
+        "hold_h": 12.65
+      },
+      {
+        "ts": "2026-09-22T17:00:00Z",
+        "ts_epoch": 1790096400,
+        "side": "long",
+        "entry": 86406.1,
+        "stop": 85542.04,
+        "target": 88134.22,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-09-23T11:28:34Z",
+        "resolved_at_epoch": 1790162914,
+        "hold_h": 18.48
+      },
+      {
+        "ts": "2026-09-23T17:00:00Z",
+        "ts_epoch": 1790182800,
+        "side": "long",
+        "entry": 83830.2,
+        "stop": 82991.9,
+        "target": 85506.8,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-09-24T09:42:53Z",
+        "resolved_at_epoch": 1790242973,
+        "hold_h": 16.71
+      },
+      {
+        "ts": "2026-09-24T18:00:00Z",
+        "ts_epoch": 1790272800,
+        "side": "long",
+        "entry": 84053.3,
+        "stop": 83212.77,
+        "target": 85734.37,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-09-25T14:19:46Z",
+        "resolved_at_epoch": 1790345986,
+        "hold_h": 20.33
+      },
+      {
+        "ts": "2026-09-25T18:00:00Z",
+        "ts_epoch": 1790359200,
+        "side": "long",
+        "entry": 83934.9,
+        "stop": 83095.55,
+        "target": 85613.6,
+        "outcome": "timeout",
+        "net_r": 0.1198,
+        "resolved_at": "2026-09-26T18:11:59Z",
+        "resolved_at_epoch": 1790446319,
+        "hold_h": 24.2
+      },
+      {
+        "ts": "2026-09-26T18:00:00Z",
+        "ts_epoch": 1790445600,
+        "side": "long",
+        "entry": 84069.9,
+        "stop": 83229.2,
+        "target": 85751.3,
+        "outcome": "timeout",
+        "net_r": 0.4787,
+        "resolved_at": "2026-09-27T18:13:04Z",
+        "resolved_at_epoch": 1790532784,
+        "hold_h": 24.22
+      },
+      {
+        "ts": "2026-09-27T21:00:00Z",
+        "ts_epoch": 1790542800,
+        "side": "long",
+        "entry": 84538.1,
+        "stop": 83692.72,
+        "target": 86228.86,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-09-28T01:53:26Z",
+        "resolved_at_epoch": 1790560406,
+        "hold_h": 4.89
+      },
+      {
+        "ts": "2026-09-28T21:00:00Z",
+        "ts_epoch": 1790629200,
+        "side": "long",
+        "entry": 83624.9,
+        "stop": 82788.65,
+        "target": 85297.4,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-09-29T01:26:54Z",
+        "resolved_at_epoch": 1790645214,
+        "hold_h": 4.45
+      },
+      {
+        "ts": "2026-09-29T21:00:00Z",
+        "ts_epoch": 1790715600,
+        "side": "long",
+        "entry": 83509.6,
+        "stop": 82674.5,
+        "target": 85179.79,
+        "outcome": "tp",
+        "net_r": 1.94,
+        "resolved_at": "2026-09-30T13:02:08Z",
+        "resolved_at_epoch": 1790773328,
+        "hold_h": 16.04
+      },
+      {
+        "ts": "2026-09-30T21:00:00Z",
+        "ts_epoch": 1790802000,
+        "side": "long",
+        "entry": 83725.9,
+        "stop": 82888.64,
+        "target": 85400.42,
+        "outcome": "timeout",
+        "net_r": 0.9685,
+        "resolved_at": "2026-10-01T21:02:57Z",
+        "resolved_at_epoch": 1790888577,
+        "hold_h": 24.05
+      },
+      {
+        "ts": "2026-10-02T03:00:00Z",
+        "ts_epoch": 1790910000,
+        "side": "long",
+        "entry": 85255.1,
+        "stop": 84402.55,
+        "target": 86960.2,
+        "outcome": "tp",
+        "net_r": 1.94,
+        "resolved_at": "2026-10-02T12:44:55Z",
+        "resolved_at_epoch": 1790945095,
+        "hold_h": 9.75
+      },
+      {
+        "ts": "2026-10-03T03:00:00Z",
+        "ts_epoch": 1790996400,
+        "side": "long",
+        "entry": 84498.1,
+        "stop": 83653.12,
+        "target": 86188.06,
+        "outcome": "timeout",
+        "net_r": 0.2557,
+        "resolved_at": "2026-10-04T03:00:55Z",
+        "resolved_at_epoch": 1791082855,
+        "hold_h": 24.02
+      },
+      {
+        "ts": "2026-10-04T03:00:00Z",
+        "ts_epoch": 1791082800,
+        "side": "long",
+        "entry": 84765.0,
+        "stop": 83917.35,
+        "target": 86460.3,
+        "outcome": "tp",
+        "net_r": 1.94,
+        "resolved_at": "2026-10-04T22:20:55Z",
+        "resolved_at_epoch": 1791152455,
+        "hold_h": 19.35
+      },
+      {
+        "ts": "2026-10-05T03:00:00Z",
+        "ts_epoch": 1791169200,
+        "side": "long",
+        "entry": 86459.7,
+        "stop": 85595.1,
+        "target": 88188.89,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-10-05T04:47:15Z",
+        "resolved_at_epoch": 1791175635,
+        "hold_h": 1.79
+      },
+      {
+        "ts": "2026-10-06T03:00:00Z",
+        "ts_epoch": 1791255600,
+        "side": "long",
+        "entry": 85513.8,
+        "stop": 84658.66,
+        "target": 87224.08,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-10-07T02:04:31Z",
+        "resolved_at_epoch": 1791338671,
+        "hold_h": 23.08
+      },
+      {
+        "ts": "2026-10-07T16:00:00Z",
+        "ts_epoch": 1791388800,
+        "side": "long",
+        "entry": 83540.0,
+        "stop": 82704.6,
+        "target": 85210.8,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-10-08T03:26:47Z",
+        "resolved_at_epoch": 1791430007,
+        "hold_h": 11.45
+      },
+      {
+        "ts": "2026-10-08T16:00:00Z",
+        "ts_epoch": 1791475200,
+        "side": "long",
+        "entry": 81017.5,
+        "stop": 80207.32,
+        "target": 82637.85,
+        "outcome": "tp",
+        "net_r": 1.94,
+        "resolved_at": "2026-10-09T08:19:58Z",
+        "resolved_at_epoch": 1791533998,
+        "hold_h": 16.33
+      },
+      {
+        "ts": "2026-10-09T16:00:00Z",
+        "ts_epoch": 1791561600,
+        "side": "long",
+        "entry": 82919.9,
+        "stop": 82090.7,
+        "target": 84578.3,
+        "outcome": "timeout",
+        "net_r": 0.0526,
+        "resolved_at": "2026-10-10T16:02:57Z",
+        "resolved_at_epoch": 1791648177,
+        "hold_h": 24.05
+      },
+      {
+        "ts": "2026-10-10T16:00:00Z",
+        "ts_epoch": 1791648000,
+        "side": "long",
+        "entry": 82992.8,
+        "stop": 82162.87,
+        "target": 84652.66,
+        "outcome": "timeout",
+        "net_r": 0.8745,
+        "resolved_at": "2026-10-11T16:04:24Z",
+        "resolved_at_epoch": 1791734664,
+        "hold_h": 24.07
+      },
+      {
+        "ts": "2026-10-11T17:00:00Z",
+        "ts_epoch": 1791738000,
+        "side": "long",
+        "entry": 83756.8,
+        "stop": 82919.23,
+        "target": 85431.94,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-10-12T12:46:37Z",
+        "resolved_at_epoch": 1791809197,
+        "hold_h": 19.78
+      },
+      {
+        "ts": "2026-10-13T03:00:00Z",
+        "ts_epoch": 1791860400,
+        "side": "long",
+        "entry": 82870.5,
+        "stop": 82041.79,
+        "target": 84527.91,
+        "outcome": "timeout",
+        "net_r": 0.8291,
+        "resolved_at": "2026-10-14T03:04:03Z",
+        "resolved_at_epoch": 1791947043,
+        "hold_h": 24.07
+      },
+      {
+        "ts": "2026-10-14T03:00:00Z",
+        "ts_epoch": 1791946800,
+        "side": "long",
+        "entry": 83670.4,
+        "stop": 82833.7,
+        "target": 85343.81,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-10-14T12:31:50Z",
+        "resolved_at_epoch": 1791981110,
+        "hold_h": 9.53
+      },
+      {
+        "ts": "2026-10-15T03:00:00Z",
+        "ts_epoch": 1792033200,
+        "side": "long",
+        "entry": 81100.1,
+        "stop": 80289.1,
+        "target": 82722.1,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-10-15T13:29:19Z",
+        "resolved_at_epoch": 1792070959,
+        "hold_h": 10.49
+      },
+      {
+        "ts": "2026-10-16T06:00:00Z",
+        "ts_epoch": 1792130400,
+        "side": "long",
+        "entry": 82093.8,
+        "stop": 81272.86,
+        "target": 83735.68,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-10-16T16:04:30Z",
+        "resolved_at_epoch": 1792166670,
+        "hold_h": 10.07
+      },
+      {
+        "ts": "2026-10-17T08:00:00Z",
+        "ts_epoch": 1792224000,
+        "side": "long",
+        "entry": 81686.9,
+        "stop": 80870.03,
+        "target": 83320.64,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-10-17T21:41:33Z",
+        "resolved_at_epoch": 1792273293,
+        "hold_h": 13.69
+      },
+      {
+        "ts": "2026-10-18T10:00:00Z",
+        "ts_epoch": 1792317600,
+        "side": "long",
+        "entry": 82193.0,
+        "stop": 81371.07,
+        "target": 83836.86,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-10-18T13:34:14Z",
+        "resolved_at_epoch": 1792330454,
+        "hold_h": 3.57
+      },
+      {
+        "ts": "2026-10-19T10:00:00Z",
+        "ts_epoch": 1792404000,
+        "side": "long",
+        "entry": 82663.1,
+        "stop": 81836.47,
+        "target": 84316.36,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-10-19T14:04:55Z",
+        "resolved_at_epoch": 1792418695,
+        "hold_h": 4.08
+      },
+      {
+        "ts": "2026-10-20T12:00:00Z",
+        "ts_epoch": 1792497600,
+        "side": "long",
+        "entry": 81494.1,
+        "stop": 80679.16,
+        "target": 83123.98,
+        "outcome": "tp",
+        "net_r": 1.94,
+        "resolved_at": "2026-10-20T14:25:18Z",
+        "resolved_at_epoch": 1792506318,
+        "hold_h": 2.42
+      },
+      {
+        "ts": "2026-10-21T12:00:00Z",
+        "ts_epoch": 1792584000,
+        "side": "long",
+        "entry": 83551.3,
+        "stop": 82715.79,
+        "target": 85222.33,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-10-22T02:32:35Z",
+        "resolved_at_epoch": 1792636355,
+        "hold_h": 14.54
+      },
+      {
+        "ts": "2026-10-22T12:00:00Z",
+        "ts_epoch": 1792670400,
+        "side": "long",
+        "entry": 81747.5,
+        "stop": 80930.02,
+        "target": 83382.45,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-10-22T17:05:49Z",
+        "resolved_at_epoch": 1792688749,
+        "hold_h": 5.1
+      },
+      {
+        "ts": "2026-10-23T12:00:00Z",
+        "ts_epoch": 1792756800,
+        "side": "long",
+        "entry": 81633.6,
+        "stop": 80817.26,
+        "target": 83266.27,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-10-23T23:05:44Z",
+        "resolved_at_epoch": 1792796744,
+        "hold_h": 11.1
+      },
+      {
+        "ts": "2026-10-24T12:00:00Z",
+        "ts_epoch": 1792843200,
+        "side": "long",
+        "entry": 80541.9,
+        "stop": 79736.48,
+        "target": 82152.74,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-10-24T15:24:58Z",
+        "resolved_at_epoch": 1792855498,
+        "hold_h": 3.42
+      },
+      {
+        "ts": "2026-10-25T12:00:00Z",
+        "ts_epoch": 1792929600,
+        "side": "long",
+        "entry": 80502.8,
+        "stop": 79697.77,
+        "target": 82112.86,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-10-26T01:52:36Z",
+        "resolved_at_epoch": 1792979556,
+        "hold_h": 13.88
+      },
+      {
+        "ts": "2026-10-26T14:00:00Z",
+        "ts_epoch": 1793023200,
+        "side": "long",
+        "entry": 79630.6,
+        "stop": 78834.29,
+        "target": 81223.21,
+        "outcome": "timeout",
+        "net_r": 0.3198,
+        "resolved_at": "2026-10-27T14:02:21Z",
+        "resolved_at_epoch": 1793109741,
+        "hold_h": 24.04
+      },
+      {
+        "ts": "2026-10-27T14:00:00Z",
+        "ts_epoch": 1793109600,
+        "side": "long",
+        "entry": 79880.0,
+        "stop": 79081.2,
+        "target": 81477.6,
+        "outcome": "tp",
+        "net_r": 1.94,
+        "resolved_at": "2026-10-28T08:30:54Z",
+        "resolved_at_epoch": 1793176254,
+        "hold_h": 18.52
+      },
+      {
+        "ts": "2026-10-28T14:00:00Z",
+        "ts_epoch": 1793196000,
+        "side": "long",
+        "entry": 80660.9,
+        "stop": 79854.29,
+        "target": 82274.12,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-10-29T02:15:16Z",
+        "resolved_at_epoch": 1793240116,
+        "hold_h": 12.25
+      },
+      {
+        "ts": "2026-10-29T14:00:00Z",
+        "ts_epoch": 1793282400,
+        "side": "long",
+        "entry": 80330.2,
+        "stop": 79526.9,
+        "target": 81936.8,
+        "outcome": "tp",
+        "net_r": 1.94,
+        "resolved_at": "2026-10-29T16:19:46Z",
+        "resolved_at_epoch": 1793290786,
+        "hold_h": 2.33
+      },
+      {
+        "ts": "2026-10-30T14:00:00Z",
+        "ts_epoch": 1793368800,
+        "side": "long",
+        "entry": 76840.1,
+        "stop": 76071.7,
+        "target": 78376.9,
+        "outcome": "timeout",
+        "net_r": 0.7604,
+        "resolved_at": "2026-10-31T14:05:09Z",
+        "resolved_at_epoch": 1793455509,
+        "hold_h": 24.09
+      },
+      {
+        "ts": "2026-10-31T15:00:00Z",
+        "ts_epoch": 1793458800,
+        "side": "long",
+        "entry": 77379.9,
+        "stop": 76606.1,
+        "target": 78927.5,
+        "outcome": "timeout",
+        "net_r": 0.7611,
+        "resolved_at": "2026-11-01T15:08:54Z",
+        "resolved_at_epoch": 1793545734,
+        "hold_h": 24.15
+      },
+      {
+        "ts": "2026-11-01T15:00:00Z",
+        "ts_epoch": 1793545200,
+        "side": "long",
+        "entry": 78039.0,
+        "stop": 77258.61,
+        "target": 79599.78,
+        "outcome": "timeout",
+        "net_r": -0.2784,
+        "resolved_at": "2026-11-02T15:07:56Z",
+        "resolved_at_epoch": 1793632076,
+        "hold_h": 24.13
+      },
+      {
+        "ts": "2026-11-02T15:00:00Z",
+        "ts_epoch": 1793631600,
+        "side": "long",
+        "entry": 77837.9,
+        "stop": 77059.52,
+        "target": 79394.66,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-11-02T17:42:35Z",
+        "resolved_at_epoch": 1793641355,
+        "hold_h": 2.71
+      },
+      {
+        "ts": "2026-11-03T16:00:00Z",
+        "ts_epoch": 1793721600,
+        "side": "long",
+        "entry": 77644.8,
+        "stop": 76868.35,
+        "target": 79197.7,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-11-04T00:43:10Z",
+        "resolved_at_epoch": 1793752990,
+        "hold_h": 8.72
+      },
+      {
+        "ts": "2026-11-04T16:00:00Z",
+        "ts_epoch": 1793808000,
+        "side": "long",
+        "entry": 80285.1,
+        "stop": 79482.25,
+        "target": 81890.8,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-11-05T14:27:51Z",
+        "resolved_at_epoch": 1793888871,
+        "hold_h": 22.46
+      },
+      {
+        "ts": "2026-11-05T16:00:00Z",
+        "ts_epoch": 1793894400,
+        "side": "long",
+        "entry": 75941.3,
+        "stop": 75181.89,
+        "target": 77460.13,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-11-05T23:14:25Z",
+        "resolved_at_epoch": 1793920465,
+        "hold_h": 7.24
+      },
+      {
+        "ts": "2026-11-06T16:00:00Z",
+        "ts_epoch": 1793980800,
+        "side": "long",
+        "entry": 75508.7,
+        "stop": 74753.61,
+        "target": 77018.87,
+        "outcome": "timeout",
+        "net_r": 0.2014,
+        "resolved_at": "2026-11-07T16:02:29Z",
+        "resolved_at_epoch": 1794067349,
+        "hold_h": 24.04
+      },
+      {
+        "ts": "2026-11-07T16:00:00Z",
+        "ts_epoch": 1794067200,
+        "side": "long",
+        "entry": 75718.6,
+        "stop": 74961.41,
+        "target": 77232.97,
+        "outcome": "timeout",
+        "net_r": 0.3762,
+        "resolved_at": "2026-11-08T16:12:04Z",
+        "resolved_at_epoch": 1794154324,
+        "hold_h": 24.2
+      },
+      {
+        "ts": "2026-11-08T18:00:00Z",
+        "ts_epoch": 1794160800,
+        "side": "long",
+        "entry": 75859.3,
+        "stop": 75100.71,
+        "target": 77376.49,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-11-08T22:06:36Z",
+        "resolved_at_epoch": 1794175596,
+        "hold_h": 4.11
+      },
+      {
+        "ts": "2026-11-09T18:00:00Z",
+        "ts_epoch": 1794247200,
+        "side": "long",
+        "entry": 74734.1,
+        "stop": 73986.76,
+        "target": 76228.78,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-11-10T13:45:22Z",
+        "resolved_at_epoch": 1794318322,
+        "hold_h": 19.76
+      },
+      {
+        "ts": "2026-11-11T14:00:00Z",
+        "ts_epoch": 1794405600,
+        "side": "long",
+        "entry": 73829.5,
+        "stop": 73091.21,
+        "target": 75306.09,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-11-12T11:38:47Z",
+        "resolved_at_epoch": 1794483527,
+        "hold_h": 21.65
+      },
+      {
+        "ts": "2026-11-12T14:00:00Z",
+        "ts_epoch": 1794492000,
+        "side": "long",
+        "entry": 72299.4,
+        "stop": 71576.41,
+        "target": 73745.39,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-11-12T14:58:38Z",
+        "resolved_at_epoch": 1794495518,
+        "hold_h": 0.98
+      },
+      {
+        "ts": "2026-11-13T14:00:00Z",
+        "ts_epoch": 1794578400,
+        "side": "long",
+        "entry": 69307.0,
+        "stop": 68613.93,
+        "target": 70693.14,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-11-13T15:30:20Z",
+        "resolved_at_epoch": 1794583820,
+        "hold_h": 1.51
+      },
+      {
+        "ts": "2026-11-14T14:00:00Z",
+        "ts_epoch": 1794664800,
+        "side": "long",
+        "entry": 66792.1,
+        "stop": 66124.18,
+        "target": 68127.94,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-11-14T14:31:35Z",
+        "resolved_at_epoch": 1794666695,
+        "hold_h": 0.53
+      },
+      {
+        "ts": "2026-11-15T14:00:00Z",
+        "ts_epoch": 1794751200,
+        "side": "long",
+        "entry": 65283.1,
+        "stop": 64630.27,
+        "target": 66588.76,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-11-15T14:48:35Z",
+        "resolved_at_epoch": 1794754115,
+        "hold_h": 0.81
+      },
+      {
+        "ts": "2026-11-16T14:00:00Z",
+        "ts_epoch": 1794837600,
+        "side": "long",
+        "entry": 64099.9,
+        "stop": 63458.9,
+        "target": 65381.9,
+        "outcome": "tp",
+        "net_r": 1.94,
+        "resolved_at": "2026-11-16T14:52:06Z",
+        "resolved_at_epoch": 1794840726,
+        "hold_h": 0.87
+      },
+      {
+        "ts": "2026-11-17T14:00:00Z",
+        "ts_epoch": 1794924000,
+        "side": "long",
+        "entry": 65036.3,
+        "stop": 64385.94,
+        "target": 66337.03,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-11-17T15:50:33Z",
+        "resolved_at_epoch": 1794930633,
+        "hold_h": 1.84
+      },
+      {
+        "ts": "2026-11-18T16:00:00Z",
+        "ts_epoch": 1795017600,
+        "side": "long",
+        "entry": 63023.2,
+        "stop": 62392.97,
+        "target": 64283.66,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-11-18T16:35:29Z",
+        "resolved_at_epoch": 1795019729,
+        "hold_h": 0.59
+      },
+      {
+        "ts": "2026-11-19T17:00:00Z",
+        "ts_epoch": 1795107600,
+        "side": "long",
+        "entry": 62405.3,
+        "stop": 61781.25,
+        "target": 63653.41,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-11-19T20:40:06Z",
+        "resolved_at_epoch": 1795120806,
+        "hold_h": 3.67
+      },
+      {
+        "ts": "2026-11-20T20:00:00Z",
+        "ts_epoch": 1795204800,
+        "side": "long",
+        "entry": 58486.2,
+        "stop": 57901.34,
+        "target": 59655.92,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-11-21T03:42:02Z",
+        "resolved_at_epoch": 1795232522,
+        "hold_h": 7.7
+      },
+      {
+        "ts": "2026-11-21T20:00:00Z",
+        "ts_epoch": 1795291200,
+        "side": "long",
+        "entry": 60310.6,
+        "stop": 59707.49,
+        "target": 61516.81,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-11-22T02:41:53Z",
+        "resolved_at_epoch": 1795315313,
+        "hold_h": 6.7
+      },
+      {
+        "ts": "2026-11-22T20:00:00Z",
+        "ts_epoch": 1795377600,
+        "side": "long",
+        "entry": 60734.0,
+        "stop": 60126.66,
+        "target": 61948.68,
+        "outcome": "tp",
+        "net_r": 1.94,
+        "resolved_at": "2026-11-23T14:05:50Z",
+        "resolved_at_epoch": 1795442750,
+        "hold_h": 18.1
+      },
+      {
+        "ts": "2026-11-23T22:00:00Z",
+        "ts_epoch": 1795471200,
+        "side": "long",
+        "entry": 61290.0,
+        "stop": 60677.1,
+        "target": 62515.8,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-11-24T02:11:07Z",
+        "resolved_at_epoch": 1795486267,
+        "hold_h": 4.19
+      },
+      {
+        "ts": "2026-11-24T22:00:00Z",
+        "ts_epoch": 1795557600,
+        "side": "long",
+        "entry": 59923.9,
+        "stop": 59324.66,
+        "target": 61122.38,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-11-25T01:35:44Z",
+        "resolved_at_epoch": 1795570544,
+        "hold_h": 3.6
+      },
+      {
+        "ts": "2026-11-25T22:00:00Z",
+        "ts_epoch": 1795644000,
+        "side": "long",
+        "entry": 60206.0,
+        "stop": 59603.94,
+        "target": 61410.12,
+        "outcome": "tp",
+        "net_r": 1.94,
+        "resolved_at": "2026-11-26T00:26:10Z",
+        "resolved_at_epoch": 1795652770,
+        "hold_h": 2.44
+      },
+      {
+        "ts": "2026-11-26T22:00:00Z",
+        "ts_epoch": 1795730400,
+        "side": "long",
+        "entry": 60547.8,
+        "stop": 59942.32,
+        "target": 61758.76,
+        "outcome": "tp",
+        "net_r": 1.94,
+        "resolved_at": "2026-11-27T02:38:03Z",
+        "resolved_at_epoch": 1795747083,
+        "hold_h": 4.63
+      },
+      {
+        "ts": "2026-11-27T22:00:00Z",
+        "ts_epoch": 1795816800,
+        "side": "long",
+        "entry": 59707.7,
+        "stop": 59110.62,
+        "target": 60901.85,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-11-28T10:53:38Z",
+        "resolved_at_epoch": 1795863218,
+        "hold_h": 12.89
+      },
+      {
+        "ts": "2026-11-28T23:00:00Z",
+        "ts_epoch": 1795906800,
+        "side": "long",
+        "entry": 59409.7,
+        "stop": 58815.6,
+        "target": 60597.89,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-11-29T08:30:09Z",
+        "resolved_at_epoch": 1795941009,
+        "hold_h": 9.5
+      },
+      {
+        "ts": "2026-11-29T23:00:00Z",
+        "ts_epoch": 1795993200,
+        "side": "long",
+        "entry": 59056.8,
+        "stop": 58466.23,
+        "target": 60237.94,
+        "outcome": "tp",
+        "net_r": 1.94,
+        "resolved_at": "2026-11-30T01:26:35Z",
+        "resolved_at_epoch": 1796001995,
+        "hold_h": 2.44
+      },
+      {
+        "ts": "2026-12-01T04:00:00Z",
+        "ts_epoch": 1796097600,
+        "side": "long",
+        "entry": 60504.8,
+        "stop": 59899.75,
+        "target": 61714.9,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-12-01T22:40:11Z",
+        "resolved_at_epoch": 1796164811,
+        "hold_h": 18.67
+      },
+      {
+        "ts": "2026-12-02T04:00:00Z",
+        "ts_epoch": 1796184000,
+        "side": "long",
+        "entry": 59874.3,
+        "stop": 59275.56,
+        "target": 61071.79,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-12-02T14:20:13Z",
+        "resolved_at_epoch": 1796221213,
+        "hold_h": 10.34
+      },
+      {
+        "ts": "2026-12-05T01:00:00Z",
+        "ts_epoch": 1796432400,
+        "side": "long",
+        "entry": 43969.9,
+        "stop": 43530.2,
+        "target": 44849.3,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-12-05T01:49:25Z",
+        "resolved_at_epoch": 1796435365,
+        "hold_h": 0.82
+      },
+      {
+        "ts": "2026-12-06T01:00:00Z",
+        "ts_epoch": 1796518800,
+        "side": "long",
+        "entry": 42937.4,
+        "stop": 42508.03,
+        "target": 43796.15,
+        "outcome": "tp",
+        "net_r": 1.94,
+        "resolved_at": "2026-12-06T02:11:32Z",
+        "resolved_at_epoch": 1796523092,
+        "hold_h": 1.19
+      },
+      {
+        "ts": "2026-12-07T01:00:00Z",
+        "ts_epoch": 1796605200,
+        "side": "long",
+        "entry": 46112.2,
+        "stop": 45651.08,
+        "target": 47034.44,
+        "outcome": "tp",
+        "net_r": 1.94,
+        "resolved_at": "2026-12-07T02:02:35Z",
+        "resolved_at_epoch": 1796608955,
+        "hold_h": 1.04
+      },
+      {
+        "ts": "2026-12-08T01:00:00Z",
+        "ts_epoch": 1796691600,
+        "side": "long",
+        "entry": 46805.5,
+        "stop": 46337.44,
+        "target": 47741.61,
+        "outcome": "tp",
+        "net_r": 1.94,
+        "resolved_at": "2026-12-08T05:58:45Z",
+        "resolved_at_epoch": 1796709525,
+        "hold_h": 4.98
+      },
+      {
+        "ts": "2026-12-09T17:00:00Z",
+        "ts_epoch": 1796835600,
+        "side": "long",
+        "entry": 50797.6,
+        "stop": 50289.62,
+        "target": 51813.55,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-12-09T19:12:09Z",
+        "resolved_at_epoch": 1796843529,
+        "hold_h": 2.2
+      },
+      {
+        "ts": "2026-12-10T21:00:00Z",
+        "ts_epoch": 1796936400,
+        "side": "long",
+        "entry": 47272.0,
+        "stop": 46799.28,
+        "target": 48217.44,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-12-10T23:10:02Z",
+        "resolved_at_epoch": 1796944202,
+        "hold_h": 2.17
+      },
+      {
+        "ts": "2026-12-12T00:00:00Z",
+        "ts_epoch": 1797033600,
+        "side": "long",
+        "entry": 47142.5,
+        "stop": 46671.07,
+        "target": 48085.35,
+        "outcome": "tp",
+        "net_r": 1.94,
+        "resolved_at": "2026-12-12T14:28:03Z",
+        "resolved_at_epoch": 1797085683,
+        "hold_h": 14.47
+      },
+      {
+        "ts": "2026-12-13T04:00:00Z",
+        "ts_epoch": 1797134400,
+        "side": "long",
+        "entry": 47927.9,
+        "stop": 47448.62,
+        "target": 48886.46,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-12-13T16:53:33Z",
+        "resolved_at_epoch": 1797180813,
+        "hold_h": 12.89
+      },
+      {
+        "ts": "2026-12-14T04:00:00Z",
+        "ts_epoch": 1797220800,
+        "side": "long",
+        "entry": 47328.1,
+        "stop": 46854.82,
+        "target": 48274.66,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-12-14T08:48:34Z",
+        "resolved_at_epoch": 1797238114,
+        "hold_h": 4.81
+      },
+      {
+        "ts": "2026-12-15T10:00:00Z",
+        "ts_epoch": 1797328800,
+        "side": "long",
+        "entry": 45019.0,
+        "stop": 44568.81,
+        "target": 45919.38,
+        "outcome": "tp",
+        "net_r": 1.94,
+        "resolved_at": "2026-12-15T12:33:43Z",
+        "resolved_at_epoch": 1797338023,
+        "hold_h": 2.56
+      },
+      {
+        "ts": "2026-12-16T10:00:00Z",
+        "ts_epoch": 1797415200,
+        "side": "long",
+        "entry": 43804.1,
+        "stop": 43366.06,
+        "target": 44680.18,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-12-16T14:29:34Z",
+        "resolved_at_epoch": 1797431374,
+        "hold_h": 4.49
+      },
+      {
+        "ts": "2026-12-17T10:00:00Z",
+        "ts_epoch": 1797501600,
+        "side": "long",
+        "entry": 44971.8,
+        "stop": 44522.08,
+        "target": 45871.24,
+        "outcome": "tp",
+        "net_r": 1.94,
+        "resolved_at": "2026-12-17T12:35:55Z",
+        "resolved_at_epoch": 1797510955,
+        "hold_h": 2.6
+      },
+      {
+        "ts": "2026-12-18T10:00:00Z",
+        "ts_epoch": 1797588000,
+        "side": "long",
+        "entry": 44255.9,
+        "stop": 43813.34,
+        "target": 45141.02,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-12-18T13:42:56Z",
+        "resolved_at_epoch": 1797601376,
+        "hold_h": 3.72
+      },
+      {
+        "ts": "2026-12-19T10:00:00Z",
+        "ts_epoch": 1797674400,
+        "side": "long",
+        "entry": 47002.7,
+        "stop": 46532.67,
+        "target": 47942.75,
+        "outcome": "stop",
+        "net_r": -1.06,
+        "resolved_at": "2026-12-20T03:05:56Z",
+        "resolved_at_epoch": 1797735956,
+        "hold_h": 17.1
+      },
+      {
+        "ts": "2026-12-20T10:00:00Z",
+        "ts_epoch": 1797760800,
+        "side": "long",
+        "entry": 46456.8,
+        "stop": 45992.23,
+        "target": 47385.94,
+        "outcome": "tp",
+        "net_r": 1.94,
+        "resolved_at": "2026-12-20T13:21:18Z",
+        "resolved_at_epoch": 1797772878,
+        "hold_h": 3.35
+      }
+    ],
+    "charts": [
+      {
+        "key": "latest",
+        "trade": {
+          "ts": "2026-12-20T10:00:00Z",
+          "ts_epoch": 1797760800,
+          "side": "long",
+          "entry": 46456.8,
+          "stop": 45992.23,
+          "target": 47385.94,
+          "outcome": "tp",
+          "net_r": 1.94,
+          "resolved_at": "2026-12-20T13:21:18Z",
+          "resolved_at_epoch": 1797772878,
+          "hold_h": 3.35
+        },
+        "bars": [
+          {
+            "t": 1797739200,
+            "o": 46480.9,
+            "h": 46519.9,
+            "l": 46326.5,
+            "c": 46381.0
+          },
+          {
+            "t": 1797742800,
+            "o": 46381.0,
+            "h": 46476.6,
+            "l": 46257.4,
+            "c": 46445.9
+          },
+          {
+            "t": 1797746400,
+            "o": 46445.9,
+            "h": 46677.7,
+            "l": 46445.4,
+            "c": 46507.3
+          },
+          {
+            "t": 1797750000,
+            "o": 46507.3,
+            "h": 46599.0,
+            "l": 46379.4,
+            "c": 46525.0
+          },
+          {
+            "t": 1797753600,
+            "o": 46525.0,
+            "h": 46641.9,
+            "l": 46466.4,
+            "c": 46565.1
+          },
+          {
+            "t": 1797757200,
+            "o": 46565.1,
+            "h": 46627.1,
+            "l": 46320.8,
+            "c": 46449.8
+          },
+          {
+            "t": 1797760800,
+            "o": 46449.8,
+            "h": 46462.9,
+            "l": 46229.8,
+            "c": 46364.1
+          },
+          {
+            "t": 1797764400,
+            "o": 46364.1,
+            "h": 46532.4,
+            "l": 46320.8,
+            "c": 46475.1
+          },
+          {
+            "t": 1797768000,
+            "o": 46475.1,
+            "h": 46571.5,
+            "l": 46388.2,
+            "c": 46481.8
+          },
+          {
+            "t": 1797771600,
+            "o": 46481.8,
+            "h": 47450.0,
+            "l": 46469.2,
+            "c": 47057.3
+          },
+          {
+            "t": 1797775200,
+            "o": 47057.3,
+            "h": 47060.1,
+            "l": 45866.2,
+            "c": 46147.1
+          },
+          {
+            "t": 1797778800,
+            "o": 46147.1,
+            "h": 46444.0,
+            "l": 46110.0,
+            "c": 46360.7
+          },
+          {
+            "t": 1797782400,
+            "o": 46360.7,
+            "h": 46598.0,
+            "l": 46306.5,
+            "c": 46570.4
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "key": "tp",
+        "trade": {
+          "ts": "2026-12-20T10:00:00Z",
+          "ts_epoch": 1797760800,
+          "side": "long",
+          "entry": 46456.8,
+          "stop": 45992.23,
+          "target": 47385.94,
+          "outcome": "tp",
+          "net_r": 1.94,
+          "resolved_at": "2026-12-20T13:21:18Z",
+          "resolved_at_epoch": 1797772878,
+          "hold_h": 3.35
+        },
+        "bars": [
+          {
+            "t": 1797739200,
+            "o": 46480.9,
+            "h": 46519.9,
+            "l": 46326.5,
+            "c": 46381.0
+          },
+          {
+            "t": 1797742800,
+            "o": 46381.0,
+            "h": 46476.6,
+            "l": 46257.4,
+            "c": 46445.9
+          },
+          {
+            "t": 1797746400,
+            "o": 46445.9,
+            "h": 46677.7,
+            "l": 46445.4,
+            "c": 46507.3
+          },
+          {
+            "t": 1797750000,
+            "o": 46507.3,
+            "h": 46599.0,
+            "l": 46379.4,
+            "c": 46525.0
+          },
+          {
+            "t": 1797753600,
+            "o": 46525.0,
+            "h": 46641.9,
+            "l": 46466.4,
+            "c": 46565.1
+          },
+          {
+            "t": 1797757200,
+            "o": 46565.1,
+            "h": 46627.1,
+            "l": 46320.8,
+            "c": 46449.8
+          },
+          {
+            "t": 1797760800,
+            "o": 46449.8,
+            "h": 46462.9,
+            "l": 46229.8,
+            "c": 46364.1
+          },
+          {
+            "t": 1797764400,
+            "o": 46364.1,
+            "h": 46532.4,
+            "l": 46320.8,
+            "c": 46475.1
+          },
+          {
+            "t": 1797768000,
+            "o": 46475.1,
+            "h": 46571.5,
+            "l": 46388.2,
+            "c": 46481.8
+          },
+          {
+            "t": 1797771600,
+            "o": 46481.8,
+            "h": 47450.0,
+            "l": 46469.2,
+            "c": 47057.3
+          },
+          {
+            "t": 1797775200,
+            "o": 47057.3,
+            "h": 47060.1,
+            "l": 45866.2,
+            "c": 46147.1
+          },
+          {
+            "t": 1797778800,
+            "o": 46147.1,
+            "h": 46444.0,
+            "l": 46110.0,
+            "c": 46360.7
+          },
+          {
+            "t": 1797782400,
+            "o": 46360.7,
+            "h": 46598.0,
+            "l": 46306.5,
+            "c": 46570.4
+          }
+        ],
+        "gaps": []
+      },
+      {
+        "key": "timeout",
+        "trade": {
+          "ts": "2026-11-07T16:00:00Z",
+          "ts_epoch": 1794067200,
+          "side": "long",
+          "entry": 75718.6,
+          "stop": 74961.41,
+          "target": 77232.97,
+          "outcome": "timeout",
+          "net_r": 0.3762,
+          "resolved_at": "2026-11-08T16:12:04Z",
+          "resolved_at_epoch": 1794154324,
+          "hold_h": 24.2
+        },
+        "bars": [
+          {
+            "t": 1794045600,
+            "o": 76015.5,
+            "h": 76043.8,
+            "l": 75909.0,
+            "c": 75961.9
+          },
+          {
+            "t": 1794049200,
+            "o": 75961.9,
+            "h": 76002.5,
+            "l": 75890.0,
+            "c": 75945.2
+          },
+          {
+            "t": 1794052800,
+            "o": 75945.2,
+            "h": 75981.2,
+            "l": 75786.8,
+            "c": 75860.8
+          },
+          {
+            "t": 1794056400,
+            "o": 75860.8,
+            "h": 75950.3,
+            "l": 75791.1,
+            "c": 75903.1
+          },
+          {
+            "t": 1794060000,
+            "o": 75903.1,
+            "h": 75950.1,
+            "l": 75895.0,
+            "c": 75916.3
+          },
+          {
+            "t": 1794063600,
+            "o": 75916.3,
+            "h": 75916.4,
+            "l": 75562.0,
+            "c": 75728.0
+          },
+          {
+            "t": 1794067200,
+            "o": 75728.0,
+            "h": 75770.8,
+            "l": 75660.0,
+            "c": 75712.2
+          },
+          {
+            "t": 1794070800,
+            "o": 75712.2,
+            "h": 75845.5,
+            "l": 75712.2,
+            "c": 75809.4
+          },
+          {
+            "t": 1794074400,
+            "o": 75809.4,
+            "h": 75860.1,
+            "l": 75765.2,
+            "c": 75765.3
+          },
+          {
+            "t": 1794078000,
+            "o": 75765.3,
+            "h": 75798.6,
+            "l": 75718.9,
+            "c": 75772.5
+          },
+          {
+            "t": 1794081600,
+            "o": 75772.5,
+            "h": 75776.0,
+            "l": 75571.6,
+            "c": 75657.7
+          },
+          {
+            "t": 1794085200,
+            "o": 75657.7,
+            "h": 75715.9,
+            "l": 75526.9,
+            "c": 75715.8
+          },
+          {
+            "t": 1794088800,
+            "o": 75715.8,
+            "h": 75779.2,
+            "l": 75688.3,
+            "c": 75749.1
+          },
+          {
+            "t": 1794092400,
+            "o": 75749.1,
+            "h": 75895.5,
+            "l": 75692.0,
+            "c": 75836.0
+          },
+          {
+            "t": 1794096000,
+            "o": 75836.0,
+            "h": 75836.1,
+            "l": 75697.9,
+            "c": 75775.1
+          },
+          {
+            "t": 1794099600,
+            "o": 75775.1,
+            "h": 75797.0,
+            "l": 75713.3,
+            "c": 75713.3
+          },
+          {
+            "t": 1794103200,
+            "o": 75713.3,
+            "h": 75766.8,
+            "l": 75620.8,
+            "c": 75758.0
+          },
+          {
+            "t": 1794106800,
+            "o": 75758.0,
+            "h": 75903.9,
+            "l": 75757.9,
+            "c": 75887.8
+          },
+          {
+            "t": 1794110400,
+            "o": 75887.8,
+            "h": 75942.3,
+            "l": 75807.3,
+            "c": 75830.2
+          },
+          {
+            "t": 1794114000,
+            "o": 75830.2,
+            "h": 75877.3,
+            "l": 75771.6,
+            "c": 75800.0
+          },
+          {
+            "t": 1794117600,
+            "o": 75800.0,
+            "h": 75834.0,
+            "l": 75742.1,
+            "c": 75801.8
+          },
+          {
+            "t": 1794121200,
+            "o": 75801.8,
+            "h": 75966.0,
+            "l": 75801.7,
+            "c": 75939.0
+          },
+          {
+            "t": 1794124800,
+            "o": 75939.0,
+            "h": 75939.0,
+            "l": 75839.8,
+            "c": 75900.4
+          },
+          {
+            "t": 1794128400,
+            "o": 75900.4,
+            "h": 75934.5,
+            "l": 75842.6,
+            "c": 75899.5
+          },
+          {
+            "t": 1794132000,
+            "o": 75899.5,
+            "h": 75903.4,
+            "l": 75768.7,
+            "c": 75861.4
+          },
+          {
+            "t": 1794135600,
+            "o": 75861.4,
+            "h": 75998.8,
+            "l": 75861.3,
+            "c": 75944.3
+          },
+          {
+            "t": 1794139200,
+            "o": 75944.3,
+            "h": 75967.4,
+            "l": 75892.8,
+            "c": 75944.9
+          },
+          {
+            "t": 1794142800,
+            "o": 75944.9,
+            "h": 76168.8,
+            "l": 75858.5,
+            "c": 75895.9
+          },
+          {
+            "t": 1794146400,
+            "o": 75895.9,
+            "h": 76027.9,
+            "l": 75851.4,
+            "c": 76007.0
+          },
+          {
+            "t": 1794150000,
+            "o": 76007.0,
+            "h": 76067.8,
+            "l": 75961.7,
+            "c": 76038.9
+          },
+          {
+            "t": 1794153600,
+            "o": 76038.9,
+            "h": 76070.0,
+            "l": 75704.2,
+            "c": 75745.4
+          },
+          {
+            "t": 1794157200,
+            "o": 75745.4,
+            "h": 75825.4,
+            "l": 75634.0,
+            "c": 75716.0
+          },
+          {
+            "t": 1794160800,
+            "o": 75716.0,
+            "h": 75937.5,
+            "l": 75700.0,
+            "c": 75913.6
+          },
+          {
+            "t": 1794164400,
+            "o": 75913.6,
+            "h": 75913.6,
+            "l": 75796.2,
+            "c": 75894.7
+          },
+          {
+            "t": 1794168000,
+            "o": 75894.7,
+            "h": 75913.0,
+            "l": 75715.8,
+            "c": 75715.9
+          },
+          {
+            "t": 1794171600,
+            "o": 75715.9,
+            "h": 75756.6,
+            "l": 73333.0,
+            "c": 74097.4
+          },
+          {
+            "t": 1794175200,
+            "o": 74097.4,
+            "h": 74735.3,
+            "l": 73988.5,
+            "c": 74438.9
+          }
+        ],
+        "gaps": []
       }
     ],
     "geometry": {
@@ -73,7 +1685,7 @@
     "freshness": {
       "as_of": "2026-12-20T16:00:00Z",
       "as_of_epoch": 1797782400,
-      "age_hours": 1.49,
+      "age_hours": 2.71,
       "is_stale": false,
       "tolerance_hours": 14.0,
       "baseline_mode": "now",

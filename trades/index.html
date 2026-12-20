@@ -1256,11 +1256,47 @@ footer{color:var(--ink-faint);font-size:12px;line-height:18px;
     });
   }
 
-  function load() {
-    fetch(FEED + "strategies.json", { cache: "no-store" })
-      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
-      .then(render, function () { render(null); });
-  }
+function validGojiBundle(b) {
+  if (!b || typeof b !== "object" || !/^[a-f0-9]{40}$/.test(b.commit || "") ||
+      typeof b.generated_at !== "string" || !Number.isFinite(Date.parse(b.generated_at)) ||
+      Date.parse(b.generated_at) > Date.now() + 120000) return false;
+  var keys = ["market", "strategies", "research"], v = b.market && b.market.schema_version;
+  return typeof v === "string" && /^1\.\d+\.\d+$/.test(v) && keys.every(function (k) {
+    return b[k] && b[k].generated_at === b.generated_at && b[k].schema_version === v &&
+      b[k].baseline && b[k].baseline.iso === b.market.baseline.iso &&
+      b[k].baseline.mode === b.market.baseline.mode;
+  }) && !!(b.market.macro && b.market.orderflow && b.strategies.primary &&
+    Array.isArray(b.research.data_layers));
+}
+function makeGojiFeedLoader(url, fetcher, apply, unavailable) {
+  var seq = 0, last = null;
+  return async function () {
+    var attempt = ++seq, next;
+    try {
+      var response = await fetcher(url, {cache: "no-store", credentials: "same-origin"});
+      if (!response.ok) throw new Error("unavailable");
+      next = await response.json();
+      if (!validGojiBundle(next)) throw new Error("invalid bundle");
+      if (last && (Date.parse(next.generated_at) < Date.parse(last.generated_at) ||
+        (next.generated_at === last.generated_at && next.commit !== last.commit))) throw new Error("old bundle");
+      if (attempt !== seq) return;
+      await apply(next, function () {return attempt === seq;});
+      if (attempt === seq) last = next;
+    } catch (_) {
+      if (attempt === seq) unavailable(last);
+    }
+  };
+}
+  var load = makeGojiFeedLoader("../feed/bundle.json", fetch, function (bundle) {
+    render(bundle.strategies);
+    var el = $("hd-asof");
+    if (el) {
+      el.setAttribute("data-feed-generated-at", bundle.generated_at);
+      el.setAttribute("data-feed-commit", bundle.commit);
+    }
+  }, function (last) {
+    set("hd-asof", last ? "更新失败，保留上次完整快照（" + last.generated_at + "）" : "暂未取到通过校验的完整数据");
+  });
   load();
   setInterval(load, 5 * 60 * 1000);
   // 同研究台：手动重读一次而不刷新页面，否则「恢复之后那一块的警示会不会消失」

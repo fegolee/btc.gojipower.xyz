@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh GojiPower BTC research data hourly
+
+[Timer]
+OnCalendar=*-*-* *:25:00 UTC
+Persistent=true
+AccuracySec=1min
+Unit=goji-btc-feed.service
+
+[Install]
+WantedBy=timers.target
