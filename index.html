@@ -316,6 +316,15 @@ const get=(b,f)=>fetch(b+f,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return 
 const day=s=>s?String(s).slice(0,10):null;
 // 新鲜度一律读生产方自己算的 freshness：容忍各块不同，这里不另设阈值
 const fr=b=>(b&&b.freshness)||null;
+// 契约第④条：`mode: "snapshot"` 时**网站应当额外显示一句「数据截至 …」**。
+// 那是「这一份由只读副本生成」的状态（东京跑不了时会出现），而它的症状是
+// **所有块一起变红**——站上按 as_of 绝对时刻算，所以过期标记是对的，
+// 而「全红」会被读成「线停了」。**「这一份旧了」和「线停了」必须分得开。**
+// **`baseline` 在文件顶层**，是个对象 {mode, epoch, iso, host_role}；
+// 而各块 `freshness.baseline` 只是个字符串标签（"now"）—— 两个同名不同义，
+// 读错一个这条分支永远走不到，而它在真数据上本来就走不到、看不出来。
+const snapOf=d=>{const bl=d&&d.baseline;
+  return (bl&&typeof bl==='object'&&bl.mode==='snapshot')?bl:null};
 // 生产方的 is_stale 是**生成那一刻**算的，会冻住：同步一停，各块就一直挂着
 // 「真实数据」慢慢变旧，而只有顶部那一行会老。as_of_epoch 与 tolerance_hours
 // 都在数据里，此刻算得出来——所以按现在算，字段不全才退回那个布尔。
@@ -357,7 +366,12 @@ function edition(mk,st,rs,cs,mo){
    $('edNote').textContent='读不到交易系统的数据文件。下面各块显示的是最近一次能读到的内容或占位。';return}
  $('upd').innerHTML='<i></i>'+esc(ago(gens.sort().slice(-1)[0]));
  if(feeds.map(x=>fr(x[4])).filter(Boolean).some(stale))$('stale').classList.add('on');
- $('edNote').innerHTML=md('`feed/` 下三个文件由交易系统的权威机每小时重写，各块的新鲜度由**生产方自己**按它那一张表的容忍算出来——'
+ const snaps=[mk,st,rs].map(snapOf).filter(Boolean);
+ const snapLine=snaps.length?('**这一份数据由只读副本生成，不是权威机**（`host_role: '
+   +esc(snaps[0].host_role||'replica')+'`），数据截至 '+esc(snaps[0].iso||'未知')
+   +'。所以上面可能**所有块一起显示过期**——那是手上这份旧了，不是那些线停了。'):'';
+ $('edNote').innerHTML=md(snapLine
+   +'`feed/` 下三个文件由交易系统的权威机每小时重写，各块的新鲜度由**生产方自己**按它那一张表的容忍算出来——'
    +'所以这里不设统一阈值，也不把最旧那块说成最新那块。`data/` 下两个是本仓库维护的编辑内容。');
 }
 
