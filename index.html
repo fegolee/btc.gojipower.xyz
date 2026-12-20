@@ -316,6 +316,19 @@ const get=(b,f)=>fetch(b+f,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return 
 const day=s=>s?String(s).slice(0,10):null;
 // 新鲜度一律读生产方自己算的 freshness：容忍各块不同，这里不另设阈值
 const fr=b=>(b&&b.freshness)||null;
+// 顶栏原来只看 feeds 那 8 行里挑出来的 7 个 freshness，而全库实测有 **16 个**块
+// 各带自己的容忍：`orderflow.depth` 嵌在 orderflow 里（2h），而 `research.data_layers`
+// 是个**数组**、11 层各有各的容忍（8/14/9/48/2/132/72h）——它们一个都没进过判断。
+// 所以这里递归收集，**层级和数组都要走进去**：一个嵌在里面的块过期了，
+// 顶栏不响，而那一块自己的标签在折叠区里没人看见。
+const allFresh=d=>{const out=[];
+  (function w(o,dep,path){ if(!o||typeof o!=='object'||dep>6)return;
+    if(Array.isArray(o)){o.forEach((v,i)=>w(v,dep+1,path+'['+i+']'));return}
+    const f=o.freshness;
+    if(f&&typeof f==='object')out.push({f:f,name:o.name||o.key||o.label||path||'(顶层)'});
+    for(const k of Object.keys(o))if(k!=='freshness')w(o[k],dep+1,path?path+'.'+k:k);
+  })(d,0,'');
+  return out};
 // 契约第④条：`mode: "snapshot"` 时**网站应当额外显示一句「数据截至 …」**。
 // 那是「这一份由只读副本生成」的状态（东京跑不了时会出现），而它的症状是
 // **所有块一起变红**——站上按 as_of 绝对时刻算，所以过期标记是对的，
@@ -366,20 +379,51 @@ function edition(mk,st,rs,cs,mo){
   ['订单流与杠杆','feed/market.json','交易系统 15 分钟快照','每 15 分钟',mk&&mk.orderflow],
   ['策略状态','feed/strategies.json','交易系统信号库（和实盘轨迹页同源）','每小时',st&&st.primary],
   ['资金费 carry','feed/strategies.json','资金费结算序列','每小时',st&&st.carry],
-  ['研究数据层','feed/research.json','研究仓库的体检','每小时',rs&&rs.data_layers&&{freshness:null,as_of:rs.generated_at}],
+  // 这一行原来写 freshness:null —— 于是它在表里显示一个日期、而**从不参与过期判断**。
+  // 11 个数据层各有各的容忍，判断现在走上面那个递归；这一行只负责显示最旧的那一层，
+  // 因为一行里塞 11 个日期没法读。
+  ['研究数据层','feed/research.json','研究仓库的体检（11 层各有容忍，取最旧那层）','每小时',
+   rs&&rs.data_layers&&rs.data_layers.length
+     ? rs.data_layers.slice().sort((a,b)=>String((a.freshness||{}).as_of||'').localeCompare(String((b.freshness||{}).as_of||'')))[0]
+     : null],
   ['本周共识与日程','data/consensus.json','周日例行前瞻','每周日',cs&&{as_of:cs.as_of}],
   ['行业监测简报','data/monitor.json','监测 Agent 每日帖','每天',mo&&mo.as_of?{as_of:mo.as_of}:null]];
  $('feeds').innerHTML=feeds.map(([n,f,p,c,b])=>`<tr><td><b>${esc(n)}</b></td><td class="n"><code>${esc(f)}</code></td><td>${esc(p)}</td><td class="n">${esc(c)}</td><td>${dtag(b)}</td></tr>`).join('');
 
  const gens=[mk,st,rs].filter(Boolean).map(x=>x.generated_at).filter(Boolean);
+ // **每一轮都从「不亮」重新判一次**。原来三处都是 add、一处 remove 都没有，
+ // 于是横幅一旦亮起就永不熄：取数失败过一次、或某一块旧过一次，之后数据
+ // 恢复新鲜它照样挂着——**一个永远为真的提示等于没有提示**。
+ //
+ // 而文字也要一起重置，这一条是验收时抓出来的：只清 class 不清文字的话，
+ // 下一次因为**别的原因**亮起（比如三个文件一个都读不到）时，横幅会显示
+ // **上一次过期留下的那句话**——「这些块已超出它自己的容忍：option_skew」
+ // ——而那一刻我们连文件都读不到、根本不知道 option_skew 怎么样。
+ // **一句过期的文字坐在「当前事实」那个位置上，比没有文字糟得多。**
+ // 所以每一条打开它的路径都必须自己写一句，而关掉它时回到中性那句。
+ $('stale').classList.remove('on');
+ $('stale').textContent='数据已过期，下面显示的是最近一版，等下一次更新';
  if(BADVER.length){$('upd').innerHTML='<i></i>数据格式已更新';$('stale').classList.add('on');
+   $('stale').textContent='数据格式升了主版本（'+BADVER.join('、')+'），这一版页面认不得——'
+     +'相关各块按「待接数据源」显示，等页面跟上。';
    $('edNote').textContent='交易系统的数据格式升了主版本（'+BADVER.join('、')
      +'），这一版页面认得的是 '+SCHEMA_MAJOR+'.x。主版本变意味着字段改名、删字段或单位变，'
      +'所以这里不拿旧的读法去渲染它——下面相关各块按「待接数据源」显示，等页面跟上。';return}
  if(!gens.length){$('upd').innerHTML='<i></i>数据读取失败';$('stale').classList.add('on');
+   $('stale').textContent='读不到交易系统的那三个数据文件——所以现在**无法判断**各块新旧，'
+     .replace(/\*\*/g,'')+'下面显示的是最近一次能读到的内容或占位。';
    $('edNote').textContent='读不到交易系统的数据文件。下面各块显示的是最近一次能读到的内容或占位。';return}
  $('upd').innerHTML='<i></i>'+esc(ago(gens.sort().slice(-1)[0]));
- if(feeds.map(x=>fr(x[4])).filter(Boolean).some(stale))$('stale').classList.add('on');
+ // 判据换成「全库递归」，并**点名是哪几块**——只说「数据已过期」会让人
+ // 去翻八个折叠区找那一块，而其余十五块是好的。
+ const fresh=[].concat(allFresh(mk),allFresh(st),allFresh(rs));
+ const bad=fresh.filter(x=>stale(x.f));
+ if(bad.length){
+   $('stale').classList.add('on');
+   $('stale').textContent='这些块已超出它自己的容忍：'+bad.map(x=>x.name).join('、')
+     +'（共 '+fresh.length+' 块里的 '+bad.length+' 块）。其余各块是新的；'
+     +'下面显示的是这几块最近一版，等下一次更新。';
+ }
  const snaps=[mk,st,rs].map(snapOf).filter(Boolean);
  const snapLine=snaps.length?('**这一份数据由只读副本生成，不是权威机**（`host_role: '
    +esc(snaps[0].host_role||'replica')+'`），数据截至 '+esc(snaps[0].iso||'未知')
@@ -540,6 +584,12 @@ const load=()=>(BADVER.length=0,Promise.all([get(FEED,'market.json'),get(FEED,'s
                             get(DATA,'consensus.json'),get(DATA,'monitor.json')])
  .then(([mk,st,rs,cs,mo])=>{market(mk);strategies(st);research(rs);consensus(cs);monitor(mo);edition(mk,st,rs,cs,mo)}));
 load();setInterval(load,5*60*1000);
+// 手动重读一次，**不刷新页面**。存在的理由是一条验收跑不起来：
+// 「某一块过期 → 顶栏亮；数据恢复新鲜 → 顶栏熄」必须在**同一个标签页**里看，
+// 刷新会把状态清掉，于是「熄了」和「从没亮过」就分不开 —— 而那正是这一版
+// 要证明的东西（上一版三处 add、零处 remove，横幅一旦亮起就永不熄）。
+// 顺带它让运维能强制重读一次，不必等那 5 分钟。
+window.GOJI_RELOAD=load;
 }
 </script>
 </body>

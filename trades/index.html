@@ -1251,6 +1251,9 @@ footer{color:var(--ink-faint);font-size:12px;line-height:18px;
   }
   load();
   setInterval(load, 5 * 60 * 1000);
+  // 同研究台：手动重读一次而不刷新页面，否则「恢复之后那一块的警示会不会消失」
+  // 这一问验不了 —— 刷新之后「消失了」和「从没出现过」长得一模一样。
+  window.GOJI_RELOAD = load;
 </script>
 </body>
 </html>
