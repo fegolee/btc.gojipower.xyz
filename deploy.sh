@@ -1,22 +1,32 @@
 #!/usr/bin/env bash
-# 把 index.html 推到 btc.gojipower.xyz 的 web root。
+# 把网站文件推到 btc.gojipower.xyz 的 web root。
 #
-# 用法：  ./deploy.sh [user@host] [web-root]
-# 默认：  root@104.207.132.86  /var/www/btc.gojipower.xyz
+# 服务器地址、目录和密钥都不写进仓库。用环境变量给，或者放在同目录的
+# deploy.env（已在 .gitignore 里，不会提交），格式见 deploy.env.example。
 #
-# 只传一个文件，而且**先传到临时名再原子改名**——消费者永远读不到半个文件。
-# 这和 upbit 中继那条线用的是同一个协议。
+#   DEPLOY_TARGET=user@host DEPLOY_ROOT=/var/www/btc.gojipower.xyz DEPLOY_KEY=~/.ssh/xxx ./deploy.sh
+#
+# 每个文件先传到临时名再原子改名——消费者永远读不到半个文件。
 set -euo pipefail
 
-TARGET="${1:-root@104.207.132.86}"
-ROOT="${2:-/var/www/btc.gojipower.xyz}"
-KEY="${DEPLOY_KEY:-$HOME/.ssh/id_ed25519_vultr}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+[ -f "$HERE/deploy.env" ] && . "$HERE/deploy.env"
 
-[ -f "$HERE/index.html" ] || { echo "没有 index.html，先跑 build.py" >&2; exit 1; }
+: "${DEPLOY_TARGET:?请设置 DEPLOY_TARGET（user@host），可写在 deploy.env}"
+: "${DEPLOY_ROOT:?请设置 DEPLOY_ROOT（web root 目录），可写在 deploy.env}"
+: "${DEPLOY_KEY:?请设置 DEPLOY_KEY（ssh 私钥路径），可写在 deploy.env}"
 
-echo "→ ${TARGET}:${ROOT}/index.html  ($(wc -c < "$HERE/index.html") 字节)"
-scp -i "$KEY" -o StrictHostKeyChecking=accept-new \
-    "$HERE/index.html" "${TARGET}:${ROOT}/.index.html.new"
-ssh -i "$KEY" "$TARGET" "mkdir -p '$ROOT' && mv '$ROOT/.index.html.new' '$ROOT/index.html' && ls -l '$ROOT/index.html'"
+FILES=(index.html trades/index.html data/edition.json data/market.json data/consensus.json data/strategies.json data/research.json data/monitor.json)
+for f in "${FILES[@]}"; do
+  [ -f "$HERE/$f" ] || { echo "缺少 $f" >&2; exit 1; }
+done
+
+SSH=(ssh -i "$DEPLOY_KEY" -o StrictHostKeyChecking=accept-new)
+"${SSH[@]}" "$DEPLOY_TARGET" "mkdir -p '$DEPLOY_ROOT/trades' '$DEPLOY_ROOT/data'"
+for f in "${FILES[@]}"; do
+  d="$(dirname "$f")"; b="$(basename "$f")"
+  echo "→ $f ($(wc -c < "$HERE/$f") 字节)"
+  scp -i "$DEPLOY_KEY" -o StrictHostKeyChecking=accept-new "$HERE/$f" "$DEPLOY_TARGET:$DEPLOY_ROOT/$d/.$b.new"
+  "${SSH[@]}" "$DEPLOY_TARGET" "mv '$DEPLOY_ROOT/$d/.$b.new' '$DEPLOY_ROOT/$d/$b'"
+done
 echo "✓ 已部署"

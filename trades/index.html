@@ -1,0 +1,1080 @@
+<!doctype html>
+<html lang="zh" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>实盘轨迹 · 联合状态 — btc.gojipower.xyz</title>
+<meta name="description" content="联合状态这条线的真实成交：入场、止损、止盈钉在 K 线上，结局、净盈亏、持仓时间逐笔列出。正在研究测试，不是交易建议。">
+<meta name="robots" content="noindex">
+<script>
+  /* 跟随系统深浅。放 <head> 里、在 body 渲染之前跑，否则会闪一下。
+     **刻意不改 tokens.css**：那一份是设计系统和这个页面共用的，
+     在它里面加 prefers-color-scheme 就要把 21 个色值再写一遍
+     ——同一个集合写在两处。这里只是选一个已经存在的主题名。 */
+  try {
+    document.documentElement.setAttribute("data-theme",
+      window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  } catch (e) { /* 读不到就用 HTML 上写死的 dark */ }
+</script>
+<style>
+/* btc.gojipower.xyz 设计系统 — generated from tokens.json */
+
+:root,
+[data-theme="dark"] {
+  --bg: #0b0d12;
+  --surface: #141822;
+  --surface-raised: #191e2a;
+  --line: #242b3a;
+  --line-strong: #38415a;
+  --ink: #e7eaf2;
+  --ink-dim: #8b93a8;
+  --ink-faint: #5d6676;
+  --up: #2ebd85;
+  --up-wash: #10281f;
+  --down: #f6465d;
+  --down-wash: #2a1218;
+  --warn: #ffb454;
+  --warn-wash: #2a2010;
+  --info: #4da3ff;
+  --info-wash: #0f2033;
+  --track-engine: #4da3ff;
+  --track-flow: #ffd84d;
+  --track-stopped: #5d6676;
+  --track-legacy: #7b869c;
+  --focus: #4da3ff;
+}
+
+[data-theme="light"] {
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --surface-raised: #eef2f6;
+  --line: #d8e0e8;
+  --line-strong: #b9c5d2;
+  --ink: #16202a;
+  --ink-dim: #657383;
+  --ink-faint: #9aa3b8;
+  --up: #147d46;
+  --up-wash: #e7f5ee;
+  --down: #b42318;
+  --down-wash: #fde8e7;
+  --warn: #a45f00;
+  --warn-wash: #fff3d6;
+  --info: #1d5f9f;
+  --info-wash: #e8f1fb;
+  --track-engine: #1d5f9f;
+  --track-flow: #a45f00;
+  --track-stopped: #9aa3b8;
+  --track-legacy: #657383;
+  --focus: #1d5f9f;
+}
+
+:root {
+  --space-1: 4px;
+  --space-2: 6px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 14px;
+  --space-6: 16px;
+  --space-7: 20px;
+  --space-8: 40px;
+  --radius-xs: 2px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-pill: 999px;
+  --tap-min: 44px;
+  --chart-min-h: 180px;
+  --content-max: 760px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+
+.page-title { font-family: var(--font-sans); font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: 0.02em; }
+.card-title { font-family: var(--font-sans); font-size: 15px; line-height: 20px; font-weight: 600; }
+.body { font-family: var(--font-sans); font-size: 14px; line-height: 21px; font-weight: 400; }
+.label { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 500; }
+.caption { font-family: var(--font-sans); font-size: 11px; line-height: 15px; font-weight: 400; }
+
+.figure-xl { font-family: var(--font-mono); font-size: 28px; line-height: 30px; font-weight: 600; }
+.figure-lg { font-family: var(--font-mono); font-size: 20px; line-height: 24px; font-weight: 600; }
+.figure { font-family: var(--font-mono); font-size: 15px; line-height: 20px; font-weight: 500; }
+.figure-sm { font-family: var(--font-mono); font-size: 12px; line-height: 16px; font-weight: 500; }
+.figure-xs { font-family: var(--font-mono); font-size: 11px; line-height: 15px; font-weight: 500; }
+.code { font-family: var(--font-mono); font-size: 12px; line-height: 18px; font-weight: 400; }
+
+/* btc.gojipower.xyz — 组件样式。tokens.css 之后加载，不重复声明任何 token 值。 */
+
+.gb-root { font-family: var(--font-sans); color: var(--ink); background: var(--bg); }
+.gb-root *, .gb-root *::before, .gb-root *::after { box-sizing: border-box; }
+
+.gb-figure-xl, .gb-figure-lg, .gb-figure, .gb-figure-sm, .gb-figure-xs, .gb-code {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.gb-figure-xl { font-size: 28px; line-height: 30px; font-weight: 600; }
+.gb-figure-lg { font-size: 20px; line-height: 24px; font-weight: 600; }
+.gb-figure   { font-size: 15px; line-height: 20px; font-weight: 500; }
+.gb-figure-sm{ font-size: 12px; line-height: 16px; font-weight: 500; }
+.gb-figure-xs{ font-size: 11px; line-height: 15px; font-weight: 500; }
+.gb-code     { font-size: 12px; line-height: 18px; font-weight: 400; }
+
+.gb-label   { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-dim); }
+.gb-caption { font-size: 11px; line-height: 15px; font-weight: 400; color: var(--ink-dim); }
+.gb-body    { font-size: 14px; line-height: 21px; }
+.gb-card-title { font-size: 15px; line-height: 20px; font-weight: 600; }
+
+.gb-up { color: var(--up); }
+.gb-down { color: var(--down); }
+.gb-warn { color: var(--warn); }
+.gb-info { color: var(--info); }
+.gb-dim { color: var(--ink-dim); }
+
+.gb-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+.gb-root :focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+/* ---------------------------------------------------------------- Figure */
+
+.gb-fig { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.gb-fig__head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.gb-fig__value { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; }
+.gb-fig__unit { color: var(--ink-dim); }
+.gb-fig__secondary { color: var(--ink-dim); }
+.gb-fig__meta { margin-top: var(--space-1); display: flex; flex-direction: column; gap: 2px; }
+.gb-fig--missing .gb-fig__value { color: var(--ink-faint); }
+
+.gb-badge {
+  display: inline-flex; align-items: center;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: 11px; line-height: 15px; font-weight: 500;
+  white-space: nowrap;
+}
+.gb-badge--estimate { color: var(--warn); background: var(--warn-wash); }
+.gb-badge--stale    { color: var(--warn); background: var(--warn-wash); }
+.gb-badge--missing  { color: var(--warn); background: var(--warn-wash); }
+.gb-badge--up       { color: var(--up);   background: var(--up-wash); }
+.gb-badge--down     { color: var(--down); background: var(--down-wash); }
+.gb-badge--info     { color: var(--info); background: var(--info-wash); }
+
+.gb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-4); }
+
+/* ------------------------------------------------------------ ReadingCard */
+
+.gb-read { display: flex; flex-direction: column; gap: var(--space-4); }
+.gb-read__top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.gb-read__seg { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.gb-read__seg:first-of-type { padding-top: 0; border-top: 0; }
+.gb-read__tag { display: flex; align-items: center; gap: var(--space-2); }
+.gb-read__pill {
+  display: inline-flex; align-items: center;
+  padding: 1px var(--space-2); border-radius: var(--radius-sm);
+  background: var(--surface-raised); color: var(--ink-dim);
+  font-size: 11px; line-height: 15px; font-weight: 500;
+}
+.gb-read__head { display: flex; align-items: flex-start; gap: var(--space-2); font-size: 15px; line-height: 21px; font-weight: 600; }
+.gb-read__mark { font-family: var(--font-mono); flex: none; }
+.gb-read__foot { padding-top: var(--space-4); border-top: 1px solid var(--line); color: var(--ink-dim); font-size: 14px; line-height: 21px; }
+
+.gb-live { display: inline-flex; align-items: center; gap: var(--space-2); }
+.gb-live__dot {
+  width: 7px; height: 7px; border-radius: var(--radius-pill);
+  background: var(--up); opacity: 1; flex: none;
+  animation: gb-pulse 2.4s ease-in-out infinite;
+}
+@keyframes gb-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .gb-live__dot { animation: none; opacity: 1; } }
+
+/* ---------------------------------------------------------------- GateRow */
+
+.gb-gates { display: flex; flex-direction: column; }
+.gb-gate {
+  display: flex; align-items: flex-start; gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+  min-height: var(--tap-min);
+}
+.gb-gate:first-child { border-top: 0; }
+.gb-gate__mark {
+  flex: none; width: 20px; text-align: center;
+  font-family: var(--font-mono); font-size: 14px; line-height: 21px; font-weight: 600;
+}
+.gb-gate--pass    .gb-gate__mark { color: var(--up); }
+.gb-gate--fail    .gb-gate__mark { color: var(--down); }
+.gb-gate--unknown .gb-gate__mark { color: var(--warn); }
+.gb-gate__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.gb-gate__text { font-size: 14px; line-height: 21px; }
+.gb-gate--unknown .gb-gate__text { color: var(--ink-dim); }
+.gb-gate__read { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 12px; line-height: 16px; color: var(--ink-dim); }
+
+/* ---------------------------------------------------------- StrategyTable */
+
+.gb-st__scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.gb-st__table { width: 100%; border-collapse: collapse; }
+.gb-st__table th, .gb-st__table td { padding: var(--space-3) var(--space-3); border-top: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.gb-st__table th { font-size: 12px; font-weight: 500; color: var(--ink-dim); border-top: 0; }
+.gb-st__table th:first-child, .gb-st__table td:first-child { text-align: left; }
+.gb-st__table td { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+.gb-st__table td:first-child { font-family: var(--font-sans); font-size: 14px; }
+
+.gb-st__cards { display: flex; flex-direction: column; gap: var(--space-3); }
+.gb-st__card { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--space-3); }
+.gb-st__card-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+.gb-st__kv { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-2) var(--space-3); }
+.gb-st__k { font-size: 11px; line-height: 15px; color: var(--ink-dim); }
+.gb-st__v { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 13px; line-height: 17px; }
+.gb-st__tag { font-size: 11px; line-height: 15px; color: var(--ink-dim); }
+.gb-st--stopped .gb-st__card-top, .gb-st--stopped .gb-st__v { color: var(--ink-faint); }
+
+/* 切换看组件自己的宽度，不看视口：窄栏里的表照样要卡片化。
+   不支持容器查询时落到卡片那一侧——移动优先的那一侧才是安全的缺省。 */
+.gb-st { container-type: inline-size; }
+.gb-st__scroll { display: none; }
+@container (min-width: 600px) {
+  .gb-st__cards { display: none; }
+  .gb-st__scroll { display: block; }
+}
+
+/* -------------------------------------------------------- ConsensusScale */
+
+.gb-cs { display: flex; flex-direction: column; gap: var(--space-2); }
+.gb-cs__top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.gb-cs__bar { display: flex; height: 10px; border-radius: var(--radius-pill); overflow: hidden; background: var(--surface-raised); }
+.gb-cs__seg-down { background: var(--down); }
+.gb-cs__seg-up { background: var(--up); }
+.gb-cs__ends { display: flex; justify-content: space-between; }
+
+/* -------------------------------------------------------------- StageTrack */
+
+.gb-stage { display: flex; flex-direction: column; }
+.gb-stage__item { display: flex; gap: var(--space-3); }
+.gb-stage__rail { display: flex; flex-direction: column; align-items: center; flex: none; width: 14px; }
+.gb-stage__dot { width: 10px; height: 10px; border-radius: var(--radius-pill); border: 2px solid var(--line-strong); background: var(--surface); margin-top: 5px; flex: none; }
+.gb-stage__line { flex: 1; width: 2px; background: var(--line); min-height: 14px; }
+.gb-stage__item:last-child .gb-stage__line { display: none; }
+.gb-stage__body { padding-bottom: var(--space-4); min-width: 0; }
+.gb-stage--done .gb-stage__dot { background: var(--up); border-color: var(--up); }
+.gb-stage--active .gb-stage__dot { background: var(--info); border-color: var(--info); }
+.gb-stage--pending .gb-stage__dot { background: var(--surface); border-color: var(--line-strong); }
+
+/* ------------------------------------------------------------------ TabBar */
+
+.gb-bar { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
+.gb-bar__top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4); }
+.gb-bar__brand { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.gb-bar__name { font-size: 15px; line-height: 19px; font-weight: 600; letter-spacing: .02em; }
+.gb-bar__right { display: flex; align-items: center; gap: var(--space-2); flex: none; }
+.gb-lang { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
+.gb-lang button {
+  font: inherit; font-size: 12px; min-height: 28px; padding: 0 var(--space-3);
+  border: 0; background: var(--surface-raised); color: var(--ink-dim); cursor: pointer;
+}
+.gb-lang button[aria-pressed="true"] { background: var(--info-wash); color: var(--info); }
+.gb-lang button[disabled] { color: var(--ink-faint); cursor: not-allowed; }
+
+.gb-tabs { display: flex; gap: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 0 var(--space-2); }
+.gb-tabs::-webkit-scrollbar { display: none; }
+.gb-tab {
+  font: inherit; font-size: 14px; white-space: nowrap; flex: none;
+  min-height: var(--tap-min); padding: 0 var(--space-3);
+  background: none; border: 0; border-bottom: 2px solid transparent;
+  color: var(--ink-dim); cursor: pointer;
+  display: inline-flex; align-items: center; gap: var(--space-2);
+}
+.gb-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--info); font-weight: 600; }
+
+/* -------------------------------------------------------------- SectionNav */
+
+.gb-nav { display: flex; gap: var(--space-2); overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.gb-nav::-webkit-scrollbar { display: none; }
+.gb-chip {
+  font: inherit; font-size: 12px; white-space: nowrap; flex: none;
+  text-decoration: none;
+  min-height: 32px; padding: 0 var(--space-3);
+  background: var(--surface); color: var(--ink-dim);
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  cursor: pointer; display: inline-flex; align-items: center; gap: var(--space-2);
+}
+.gb-chip:hover { border-color: var(--line-strong); }
+.gb-chip[aria-current="true"] { background: var(--info-wash); border-color: var(--info); color: var(--info); }
+.gb-chip__state { color: var(--ink-faint); }
+.gb-chip[aria-current="true"] .gb-chip__state { color: var(--info); }
+
+/* ------------------------------------------------------------------ 叙述块 */
+
+.gb-narrative { border-top: 1px solid var(--line); padding-top: var(--space-4); margin-top: var(--space-4); }
+.gb-narrative__note { color: var(--warn); margin-bottom: var(--space-3); }
+
+/* ── 研究中标记 ────────────────────────────────────────────────────
+   这条线没有通过任何前向门槛。标记不是装饰：没有它，一张画着入场与
+   止盈的图会被读成「可以照着做」。所以它用 warn 色，而且永远在标题那一行。 */
+.gb-badge {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  padding: 2px var(--space-3); border-radius: var(--radius-pill);
+  font-family: var(--font-sans); font-size: 12px; line-height: 18px;
+  border: 1px solid var(--line-strong); color: var(--ink-dim);
+  white-space: nowrap;
+}
+.gb-badge--research {
+  background: var(--warn-wash); border-color: var(--warn); color: var(--warn);
+}
+.gb-badge__dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: currentColor; flex: none;
+}
+
+/* ── 单笔成交的 K 线 ───────────────────────────────────────────────
+   SVG 不设固定高度：viewBox 定比例，宽度随容器。preserveAspectRatio=none
+   让它在窄屏上压扁而不是留白——蜡烛的形状不承载信息，三条水平线才承载。 */
+.gb-tc { margin: 0; display: grid; gap: var(--space-3); }
+.gb-tc__svg {
+  display: block; width: 100%; height: auto;
+  min-height: var(--chart-min-h);
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.gb-tc__empty {
+  min-height: var(--chart-min-h);
+  display: grid; place-items: center;
+  background: var(--warn-wash); border: 1px solid var(--warn);
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans); font-size: 13px;
+}
+.gb-tc__hold { fill: var(--info-wash); }
+.gb-tc__c--up { fill: var(--up); stroke: var(--up); }
+.gb-tc__c--dn { fill: var(--down); stroke: var(--down); }
+.gb-tc__wick { stroke-width: 1; }
+/* 三条线靠**线型**区分，不只靠颜色 */
+.gb-tc__lvl { stroke-width: 1; fill: none; }
+.gb-tc__lvl--entry  { stroke: var(--ink-dim); stroke-dasharray: 1 3; }
+.gb-tc__lvl--stop   { stroke: var(--down);    stroke-dasharray: 4 3; }
+.gb-tc__lvl--target { stroke: var(--up);      stroke-dasharray: 9 4; }
+.gb-tc__lvltxt {
+  font-family: var(--font-sans); font-size: 9px; fill: var(--ink-faint);
+}
+.gb-tc__lvlnum {
+  font-family: var(--font-mono); font-size: 10px; fill: var(--ink-dim);
+}
+.gb-tc__mark--in  { fill: var(--ink); stroke: none; }
+.gb-tc__mark--out { stroke: var(--bg); stroke-width: 1.2; }
+.gb-tc__mark--tp      { fill: var(--up); }
+.gb-tc__mark--stop    { fill: var(--down); }
+.gb-tc__mark--timeout { fill: var(--ink-dim); }
+.gb-tc__stats {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3);
+}
+.gb-tc__stat { display: grid; gap: 2px; }
+.gb-tc__cap {
+  font-family: var(--font-sans); font-size: 13px; line-height: 19px;
+  color: var(--ink-dim);
+}
+
+/* ── 成交记录 ──────────────────────────────────────────────────────
+   断点用容器查询：这个组件会被放进窄栏，而视口宽度回答不了
+   「我这一栏有多宽」。StrategyTable 上栽过一次，这里照它改好的那版写。 */
+.gb-tt { container-type: inline-size; display: grid; gap: var(--space-3); }
+.gb-tt__cards { display: grid; gap: var(--space-3); }
+.gb-tt__card {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius-md); padding: var(--space-3);
+  display: grid; gap: var(--space-3);
+}
+.gb-tt__top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.gb-tt__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: var(--space-3); }
+.gb-tt__oc {
+  font-family: var(--font-sans); font-size: 12px; line-height: 18px;
+  padding: 1px var(--space-2); border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+.gb-tt__oc--tp      { background: var(--up-wash);   color: var(--up); }
+.gb-tt__oc--stop    { background: var(--down-wash); color: var(--down); }
+.gb-tt__oc--timeout { background: var(--info-wash); color: var(--info); }
+.gb-tt__oc--open    { background: var(--warn-wash); color: var(--warn); }
+.gb-tt__scroll { display: none; overflow-x: auto; }
+.gb-tt__table { width: 100%; border-collapse: collapse; }
+.gb-tt__table th, .gb-tt__table td {
+  text-align: right; padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line); white-space: nowrap;
+}
+.gb-tt__table th:first-child, .gb-tt__table td:first-child,
+.gb-tt__table th:nth-child(2), .gb-tt__table td:nth-child(2) { text-align: left; }
+.gb-tt__table th {
+  font-family: var(--font-sans); font-size: 12px; font-weight: 500;
+  color: var(--ink-faint); border-bottom-color: var(--line-strong);
+}
+@container (min-width: 600px) {
+  .gb-tt__cards { display: none; }
+  .gb-tt__scroll { display: block; }
+}
+
+html,body{margin:0;background:var(--bg);}
+body{font-family:var(--font-sans);color:var(--ink);
+  padding:var(--space-5) var(--space-4) var(--space-8);
+  padding-left:max(var(--space-4),env(safe-area-inset-left));
+  padding-right:max(var(--space-4),env(safe-area-inset-right));}
+.wrap{max-width:var(--content-max);margin:0 auto;display:grid;gap:var(--space-6);}
+.head{display:grid;gap:var(--space-3);}
+.head__top{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap;}
+.sec{display:grid;gap:var(--space-4);}
+.sec>h2{margin:0;font-family:var(--font-sans);font-size:17px;line-height:24px;
+  font-weight:600;color:var(--ink);}
+.four{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+  gap:var(--space-4);}
+.rule{border:0;border-top:1px solid var(--line);margin:0;}
+details>summary{cursor:pointer;min-height:var(--tap-min);display:flex;
+  align-items:center;font-size:14px;color:var(--ink-dim);}
+footer{color:var(--ink-faint);font-size:12px;line-height:18px;
+  display:grid;gap:var(--space-2);}
+</style>
+</head>
+<body class="gb-root">
+<div class="wrap">
+
+  <header class="head">
+    <div class="head__top">
+      <div class="gb-page-title">实盘轨迹 · 联合状态</div>
+      <span id="badge"></span>
+    </div>
+    <p class="gb-caption">三个 24 小时滞后窗的变量（现货 CVD、资金费变化、持仓量变化）
+      决定一张 8 格查找表，落在 <code class="gb-code">long</code> 的格子就做多。
+      下面是这条线<b>真实下过的每一笔</b>。数据截至 2026-12-19 17:00 UTC（源表 MAX(ts)（本机是权威机，没有快照清单））。</p>
+    <p class="gb-caption gb-warn">这条线前向 83 笔、合计 -11.48 R，
+      <b>没有通过任何裁决门槛</b>。这一页只陈列事实，不给结论，更不是交易建议。</p>
+  </header>
+
+  <section class="sec">
+    <h2>这条线到目前为止</h2>
+    <div class="four">
+      <div class="gb-tc__stat"><div class="gb-label">已裁笔数</div>
+        <div class="gb-figure-lg">83</div>
+        <div class="gb-caption">全部做多（83/83）</div></div>
+      <div class="gb-tc__stat"><div class="gb-label">不亏比例</div>
+        <div class="gb-figure-lg">37.3%</div>
+        <div class="gb-caption">31 / 83</div></div>
+      <div class="gb-tc__stat"><div class="gb-label">合计净盈亏</div>
+        <div class="gb-figure-lg gb-down">-11.48 R</div>
+        <div class="gb-caption">每笔 -0.1383 R</div></div>
+      <div class="gb-tc__stat"><div class="gb-label">中位持仓</div>
+        <div class="gb-figure-lg">9.75 h</div>
+        <div class="gb-caption">时限 24 h</div></div>
+    </div>
+    <p class="gb-caption">不亏 <b>37.3%</b>（31/83） · <b>实际</b>盈亏比 <b>1.32</b> · 按它算保本要 <b>43.0%</b> ⇒ 差 <b>-5.7pp</b>。<br>
+      <b>这三个数要一起读</b>：单看不亏比例会以为接近保本，而设计盈亏比 2.0 对应的
+      33.3% 不是这条线的保本线——到期平仓那一臂几乎不付钱，把实际盈亏比拉到了
+      1.32。</p>
+  </section>
+
+  <hr class="rule">
+
+  <section class="sec">
+    <h2>逐笔看</h2>
+    
+    <div id="c-latest"></div><div id="c-tp"></div><div id="c-timeout"></div>
+  </section>
+
+  <hr class="rule">
+
+  <section class="sec">
+    <h2>结局分布</h2>
+    <div class="four"><div class="gb-tc__stat"><div class="gb-label">到目标</div><div class="gb-figure">19 笔 · 22.9%</div><div class="gb-caption">均值 +1.9400 R · 合计 +36.86 R · 中位持仓 4.63 h</div></div><div class="gb-tc__stat"><div class="gb-label">止损</div><div class="gb-figure">51 笔 · 61.4%</div><div class="gb-caption">均值 -1.0600 R · 合计 -54.06 R · 中位持仓 7.24 h</div></div><div class="gb-tc__stat"><div class="gb-label">到期平仓</div><div class="gb-figure">13 笔 · 15.7%</div><div class="gb-caption">均值 +0.4400 R · 合计 +5.72 R · 中位持仓 24.07 h</div></div></div>
+    <p class="gb-caption"><b>到期那一臂要单独看</b>：它几乎不付钱，均值和另外两臂
+      不是一回事，而它正是把实际盈亏比从设计的 2.0 拉到 1.32 的那一臂。</p>
+  </section>
+
+  <hr class="rule">
+
+  <section class="sec">
+    <h2>成交记录</h2>
+    <div id="tape"></div>
+    <details><summary>展开其余 71 笔（全部 83 笔）</summary>
+      <div id="tape-all" style="margin-top:var(--space-4)"></div></details>
+  </section>
+
+  <hr class="rule">
+
+  <section class="sec">
+    <h2>口径</h2>
+    <ul class="gb-caption" style="margin:0;padding-left:1.2em;display:grid;gap:4px">
+      <li>1R = 止损距 1% 的价格移动；净盈亏已扣来回费 0.06%。</li>
+      <li>入场价取决策那一刻的永续收盘；止损 −1%、目标 +2%、时限 24 小时。</li>
+      <li>棒内同时触及止损与目标时，按<b>对自己不利</b>判。</li>
+      <li>到期平仓取<b>到期那一根</b>棒的收盘（闭区间）。</li>
+      <li>K 线由 <code class="gb-code">flow_1m</code> 聚成小时桶，只取永续有值的分钟。</li>
+      <li>这条线全部做多，没有做空。</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div>btc.gojipower.xyz · 实盘轨迹 · 页面生成于 2026-12-20 07:08 UTC</div>
+    <div>数据截至 2026-12-19 17:00 UTC（源表 MAX(ts)（本机是权威机，没有快照清单）） · 来源 joint_state_obs + flow_1m</div>
+    <div>这一页不提供投资建议。这条线正在研究测试，没有通过任何裁决门槛。</div>
+  </footer>
+
+</div>
+<script>
+/* @ds-bundle: {"format":4,"namespace":"GojiBTC","components":[{"name":"Figure"},{"name":"ReadingCard"},{"name":"GateRow"},{"name":"StrategyTable"},{"name":"ConsensusScale"},{"name":"StageTrack"},{"name":"TabBar"},{"name":"SectionNav"},{"name":"TradeChart"},{"name":"TradeTape"},{"name":"ResearchBadge"}]} */
+(function (root) {
+  "use strict";
+
+  // 渲染层不做数值格式化：传进来的 value 必须已经是字符串。
+  // 「这个数是算的还是记的」由数据层回答，不由这里掩盖。
+
+  function h(tag, cls, text) {
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined && text !== null && text !== "") el.textContent = String(text);
+    return el;
+  }
+  function add(parent) {
+    for (var i = 1; i < arguments.length; i++) {
+      if (arguments[i]) parent.appendChild(arguments[i]);
+    }
+    return parent;
+  }
+
+  var QUALITY_LABEL = { estimate: "暂估", stale: "陈旧", missing: "取不到" };
+  var DIR_MARK = { up: "\u25B2", down: "\u25BC", flat: "\u00B7" };
+  var DIR_CLASS = { up: "gb-up", down: "gb-down", flat: "gb-dim" };
+  var GATE_MARK = { pass: "\u2713", fail: "\u00D7", unknown: "\u2014" };
+
+  // 口径 → 观测时刻 → 来源，顺序固定。缺一项就不渲染这一行，让缺失看得见。
+  function metaLine(o) {
+    var parts = [];
+    if (o.basis) parts.push(o.basis);
+    if (o.asof) parts.push(o.asof);
+    if (o.source) parts.push(o.source);
+    return parts.join(" \u00B7 ");
+  }
+
+  function Figure(o) {
+    o = o || {};
+    var q = o.quality || "ok";
+    var size = o.size || "lg";
+    var wrap = h("div", "gb-fig" + (q === "missing" ? " gb-fig--missing" : ""));
+
+    var head = h("div", "gb-fig__head");
+    add(head, h("span", "gb-label", o.label));
+    if (QUALITY_LABEL[q]) add(head, h("span", "gb-badge gb-badge--" + q, QUALITY_LABEL[q]));
+    add(wrap, head);
+
+    var val = h("div", "gb-fig__value");
+    var dirCls = o.dir ? " " + DIR_CLASS[o.dir] : "";
+    add(val, h("span", "gb-figure-" + size + dirCls, q === "missing" ? "\u2014" : o.value));
+    if (o.unit && q !== "missing") add(val, h("span", "gb-figure-sm gb-fig__unit", o.unit));
+    if (o.secondary) add(val, h("span", "gb-figure-sm gb-fig__secondary", o.secondary));
+    add(wrap, val);
+
+    if (o.delta && o.delta.value) {
+      var d = h("div", "gb-figure-sm " + (DIR_CLASS[o.delta.dir] || "gb-dim"));
+      d.textContent = o.delta.value + (o.delta.unit ? " " + o.delta.unit : "") +
+        (o.delta.since ? "\uFF08\u8F83 " + o.delta.since + "\uFF09" : "");
+      add(wrap, d);
+    }
+
+    var meta = h("div", "gb-fig__meta");
+    var line = metaLine(o);
+    if (line) add(meta, h("div", "gb-caption", line));
+    if (q === "missing" && o.missingReason) add(meta, h("div", "gb-caption gb-warn", o.missingReason));
+    if (meta.childNodes.length) add(wrap, meta);
+    return wrap;
+  }
+
+  function ReadingCard(o) {
+    o = o || {};
+    var card = h("div", "gb-card gb-read");
+
+    var top = h("div", "gb-read__top");
+    add(top, h("div", "gb-card-title", o.title));
+    if (o.live) {
+      var live = h("div", "gb-live");
+      add(live, h("span", "gb-live__dot"), h("span", "gb-caption", o.asof));
+      add(top, live);
+    } else if (o.asof) {
+      add(top, h("div", "gb-caption", o.asof));
+    }
+    add(card, top);
+
+    (o.segments || []).forEach(function (s) {
+      var seg = h("div", "gb-read__seg");
+      var tag = h("div", "gb-read__tag");
+      add(tag, h("span", "gb-read__pill", s.tag), h("span", "gb-caption", s.question));
+      add(seg, tag);
+
+      var head = h("div", "gb-read__head");
+      add(head, h("span", "gb-read__mark " + (DIR_CLASS[s.dir] || "gb-dim"), DIR_MARK[s.dir] || ""),
+        h("span", null, s.headline));
+      add(seg, head);
+
+      if (s.figures && s.figures.length) {
+        var grid = h("div", "gb-grid");
+        s.figures.forEach(function (f) {
+          f.size = f.size || "lg";
+          add(grid, Figure(f));
+        });
+        add(seg, grid);
+      }
+      add(card, seg);
+    });
+
+    if (o.footnote) add(card, h("div", "gb-read__foot", o.footnote));
+    return card;
+  }
+
+  // 三态，不是两态。把 unknown 渲染成 fail 是本站最严重的一类错。
+  function GateRow(o) {
+    o = o || {};
+    var state = o.state === "pass" || o.state === "fail" ? o.state : "unknown";
+    var row = h("div", "gb-gate gb-gate--" + state);
+    add(row, h("div", "gb-gate__mark", GATE_MARK[state]));
+    var body = h("div", "gb-gate__body");
+    add(body, h("div", "gb-gate__text", o.text));
+    if (o.reading) add(body, h("div", "gb-gate__read", o.reading));
+    if (o.note) add(body, h("div", "gb-caption", o.note));
+    add(row, body);
+    return row;
+  }
+
+  function GateList(rows) {
+    var box = h("div", "gb-gates");
+    (rows || []).forEach(function (r) { add(box, GateRow(r)); });
+    return box;
+  }
+
+  // < 600px 渲染成每行一张卡，≥ 600px 渲染成表。两套 DOM 都生成，由 CSS 选。
+  function StrategyTable(o) {
+    o = o || {};
+    var cols = o.columns || [];
+    var rows = o.rows || [];
+    var wrap = h("div", "gb-st");
+
+    var scroll = h("div", "gb-st__scroll");
+    var table = h("table", "gb-st__table");
+    var thead = h("thead");
+    var htr = h("tr");
+    add(htr, h("th", null, o.nameHeader || "\u7B56\u7565"));
+    cols.forEach(function (c) { add(htr, h("th", null, c.label)); });
+    add(thead, htr);
+    add(table, thead);
+    var tbody = h("tbody");
+    rows.forEach(function (r) {
+      var tr = h("tr");
+      if (r.stopped) tr.className = "gb-st--stopped";
+      var nameCell = h("td");
+      add(nameCell, h("div", null, r.name));
+      if (r.tag) add(nameCell, h("div", "gb-st__tag", r.tag));
+      add(tr, nameCell);
+      cols.forEach(function (c) {
+        var v = r.values ? r.values[c.key] : undefined;
+        add(tr, h("td", c.tone && r.tones && r.tones[c.key] ? DIR_CLASS[r.tones[c.key]] : null,
+          v === undefined || v === null ? "\u2014" : v));
+      });
+      add(tbody, tr);
+    });
+    add(table, tbody);
+    add(scroll, table);
+    add(wrap, scroll);
+
+    var cards = h("div", "gb-st__cards");
+    rows.forEach(function (r) {
+      var card = h("div", "gb-st__card" + (r.stopped ? " gb-st--stopped" : ""));
+      var top = h("div", "gb-st__card-top");
+      var left = h("div");
+      add(left, h("div", "gb-card-title", r.name));
+      if (r.tag) add(left, h("div", "gb-st__tag", r.tag));
+      add(top, left);
+      if (r.headline) {
+        add(top, h("div", "gb-figure-lg " + (DIR_CLASS[r.headlineDir] || ""), r.headline));
+      }
+      add(card, top);
+      var kv = h("div", "gb-st__kv");
+      cols.forEach(function (c) {
+        if (c.hideOnCard) return;
+        var v = r.values ? r.values[c.key] : undefined;
+        var cell = h("div");
+        add(cell, h("div", "gb-st__k", c.label));
+        add(cell, h("div", "gb-st__v " + (c.tone && r.tones && r.tones[c.key] ? DIR_CLASS[r.tones[c.key]] : ""),
+          v === undefined || v === null ? "\u2014" : v));
+        add(kv, cell);
+      });
+      add(card, kv);
+      add(cards, card);
+    });
+    add(wrap, cards);
+
+    if (o.note) add(wrap, h("div", "gb-caption", o.note));
+    return wrap;
+  }
+
+  // 相对刻度与绝对刻度是两个口径，两个都要印。
+  function ConsensusScale(o) {
+    o = o || {};
+    var box = h("div", "gb-cs");
+    var top = h("div", "gb-cs__top");
+    add(top, h("span", "gb-label", o.label));
+    add(top, h("span", "gb-figure-sm " + (DIR_CLASS[o.dir] || "gb-dim"), o.sigma));
+    add(box, top);
+
+    var shortPct = Math.max(0, Math.min(100, Number(o.shortPct) || 0));
+    var bar = h("div", "gb-cs__bar");
+    bar.setAttribute("role", "img");
+    bar.setAttribute("aria-label", "\u7A7A " + shortPct + "%\uFF0C\u591A " + (100 - shortPct) + "%");
+    var sd = h("div", "gb-cs__seg-down");
+    sd.style.width = shortPct + "%";
+    var su = h("div", "gb-cs__seg-up");
+    su.style.width = (100 - shortPct) + "%";
+    add(bar, sd, su);
+    add(box, bar);
+
+    var ends = h("div", "gb-cs__ends");
+    add(ends, h("span", "gb-figure-sm gb-down", "\u7A7A " + shortPct + "%"));
+    add(ends, h("span", "gb-figure-sm gb-up", "\u591A " + (100 - shortPct) + "%"));
+    add(box, ends);
+
+    if (o.absolute) add(box, h("div", "gb-caption", "\u7EDD\u5BF9\u523B\u5EA6 \u00B7 " + o.absolute));
+    var line = metaLine(o);
+    if (line) add(box, h("div", "gb-caption", line));
+    return box;
+  }
+
+  function StageTrack(o) {
+    o = o || {};
+    var box = h("div", "gb-stage");
+    (o.stages || []).forEach(function (s) {
+      var state = s.state === "done" || s.state === "active" ? s.state : "pending";
+      var item = h("div", "gb-stage__item gb-stage--" + state);
+      var rail = h("div", "gb-stage__rail");
+      add(rail, h("div", "gb-stage__dot"), h("div", "gb-stage__line"));
+      add(item, rail);
+      var body = h("div", "gb-stage__body");
+      var head = h("div", "gb-read__head");
+      add(head, h("span", null, s.name));
+      add(body, head);
+      if (s.status) add(body, h("div", "gb-figure-sm " + (state === "pending" ? "gb-warn" : "gb-dim"), s.status));
+      if (s.note) add(body, h("div", "gb-caption", s.note));
+      add(item, body);
+      add(box, item);
+    });
+    return box;
+  }
+
+  function TabBar(o) {
+    o = o || {};
+    var bar = h("header", "gb-bar");
+
+    var top = h("div", "gb-bar__top");
+    var brand = h("div", "gb-bar__brand");
+    add(brand, h("div", "gb-bar__name", o.name || "btc.gojipower.xyz"));
+    add(brand, h("div", "gb-caption", o.owner || "GojiPower"));
+    add(top, brand);
+
+    var right = h("div", "gb-bar__right");
+    if (o.updated) {
+      var upd = h("button", "gb-chip");
+      upd.type = "button";
+      upd.title = o.updatedAbsolute || "";
+      add(upd, h("span", "gb-live__dot"), h("span", null, o.updated));
+      add(right, upd);
+    }
+    var lang = h("div", "gb-lang");
+    lang.setAttribute("role", "group");
+    lang.setAttribute("aria-label", "\u9875\u9762\u8BED\u8A00");
+    var zh = h("button", null, "\u4E2D");
+    zh.type = "button";
+    zh.setAttribute("aria-pressed", "true");
+    var en = h("button", null, "EN");
+    en.type = "button";
+    en.setAttribute("aria-pressed", "false");
+    if (o.englishReady !== true) { en.disabled = true; en.title = "\u82F1\u6587\u7248\u672A\u4E0A\u7EBF"; }
+    add(lang, zh, en);
+    add(right, lang);
+    add(top, right);
+    add(bar, top);
+
+    var tabs = h("nav", "gb-tabs");
+    tabs.setAttribute("role", "tablist");
+    tabs.setAttribute("aria-label", "\u9875\u9762");
+    (o.tabs || []).forEach(function (t) {
+      var b = h("button", "gb-tab");
+      b.type = "button";
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", t.id === o.active ? "true" : "false");
+      add(b, h("span", null, t.label));
+      if (t.badge) add(b, h("span", "gb-badge gb-badge--" + (t.badgeTone || "info"), t.badge));
+      add(tabs, b);
+    });
+    add(bar, tabs);
+    return bar;
+  }
+
+  function SectionNav(o) {
+    o = o || {};
+    var nav = h("nav", "gb-nav");
+    nav.setAttribute("aria-label", o.label || "\u9875\u5185\u5206\u5757");
+    (o.items || []).forEach(function (it) {
+      var a = h("a", "gb-chip");
+      a.href = it.href || "#";
+      if (it.id === o.active) a.setAttribute("aria-current", "true");
+      add(a, h("span", null, it.label));
+      if (it.state) add(a, h("span", "gb-chip__state", it.state));
+      add(nav, a);
+    });
+    return nav;
+  }
+
+
+  // ── 研究中标记 ────────────────────────────────────────────────────
+  // 这条线**没有**通过任何前向门槛，所以每一处展示它的地方都要带这个标记。
+  // 它不是装饰：没有它，一张标着入场和止盈的图会被读成「可以照着做」。
+  function ResearchBadge(o) {
+    o = o || {};
+    var el = h("span", "gb-badge gb-badge--research");
+    add(el, h("span", "gb-badge__dot"));
+    add(el, h("span", null, o.label || "\u6b63\u5728\u7814\u7a76\u6d4b\u8bd5"));
+    el.setAttribute("title", o.title ||
+      "\u524d\u5411\u6837\u672c\u7d2f\u79ef\u4e2d\uff0c\u5c1a\u672a\u901a\u8fc7\u4efb\u4f55\u88c1\u51b3\u95e8\u69db\uff1b\u4e0d\u662f\u4ea4\u6613\u5efa\u8bae\u3002");
+    return el;
+  }
+
+  // ── 单笔成交的 K 线 ───────────────────────────────────────────────
+  // bars: [{t,o,h,l,c}]（t = epoch 秒，已收盘的小时棒）
+  // trade: {ts, entry, stop, target, outcome, netR, resolvedAt, side}
+  // 三条水平线用**线型 + 文字**区分，不只靠颜色。
+  var TC_W = 360, TC_H = 190, TC_L = 3, TC_R = 56, TC_T = 8, TC_B = 18;
+  var OUTCOME_LABEL = { tp: "\u5230\u76ee\u6807", stop: "\u6b62\u635f", timeout: "\u5230\u671f\u5e73\u4ed3" };
+
+  function TradeChart(o) {
+    o = o || {};
+    var bars = (o.bars || []).filter(function (b) {
+      return b && b.o != null && b.h != null && b.l != null && b.c != null;
+    });
+    var tr = o.trade || {};
+    var wrap = h("figure", "gb-tc");
+
+    if (!bars.length) {
+      add(wrap, h("div", "gb-tc__empty gb-warn",
+        o.emptyNote || "\u6ca1\u6709 K \u7ebf\uff0c\u4e0d\u753b"));
+      if (o.caption) add(wrap, h("figcaption", "gb-tc__cap", o.caption));
+      return wrap;
+    }
+
+    var lvls = [tr.stop, tr.entry, tr.target].filter(function (v) { return v != null; });
+    var lo = Math.min.apply(null, bars.map(function (b) { return b.l; }).concat(lvls));
+    var hi = Math.max.apply(null, bars.map(function (b) { return b.h; }).concat(lvls));
+    var pad = (hi - lo) * 0.06 || 1;
+    lo -= pad; hi += pad;
+    var iw = TC_W - TC_L - TC_R, ih = TC_H - TC_T - TC_B;
+    function y(v) { return TC_T + ih * (hi - v) / (hi - lo); }
+    var step = iw / bars.length;
+    var bw = Math.max(1.5, Math.min(9, step * 0.62));
+    function cx(i) { return TC_L + step * (i + 0.5); }
+
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 " + TC_W + " " + TC_H);
+    svg.setAttribute("class", "gb-tc__svg");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("preserveAspectRatio", "none");
+    function mk(tag, attrs, cls) {
+      var e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (var k in attrs) if (attrs.hasOwnProperty(k)) e.setAttribute(k, attrs[k]);
+      if (cls) e.setAttribute("class", cls);
+      svg.appendChild(e);
+      return e;
+    }
+
+    // 持仓窗口底色：先画，别盖住蜡烛
+    var iIn = -1, iOut = -1;
+    bars.forEach(function (b, i) {
+      if (tr.ts != null && iIn < 0 && b.t + 3600 > tr.ts) iIn = i;
+      if (tr.resolvedAt != null && b.t <= tr.resolvedAt) iOut = i;
+    });
+    if (iIn >= 0 && iOut >= iIn) {
+      mk("rect", { x: cx(iIn) - step / 2, y: TC_T,
+                   width: step * (iOut - iIn + 1), height: ih }, "gb-tc__hold");
+    }
+
+    // 三条水平线 + 右侧标签
+    [["stop", tr.stop, "\u6b62\u635f"], ["entry", tr.entry, "\u5165\u573a"],
+     ["target", tr.target, "\u76ee\u6807"]].forEach(function (L) {
+      if (L[1] == null) return;
+      var yy = y(L[1]);
+      mk("line", { x1: TC_L, x2: TC_W - TC_R, y1: yy, y2: yy },
+         "gb-tc__lvl gb-tc__lvl--" + L[0]);
+      var t1 = mk("text", { x: TC_W - TC_R + 4, y: yy - 1 }, "gb-tc__lvltxt");
+      t1.textContent = L[2];
+      var t2 = mk("text", { x: TC_W - TC_R + 4, y: yy + 9 }, "gb-tc__lvlnum");
+      t2.textContent = L[1].toFixed(1);
+    });
+
+    // 蜡烛
+    bars.forEach(function (b, i) {
+      var up = b.c >= b.o;
+      var cls = up ? "gb-tc__c gb-tc__c--up" : "gb-tc__c gb-tc__c--dn";
+      mk("line", { x1: cx(i), x2: cx(i), y1: y(b.h), y2: y(b.l) }, cls + " gb-tc__wick");
+      var yo = y(b.o), yc = y(b.c);
+      mk("rect", { x: cx(i) - bw / 2, y: Math.min(yo, yc),
+                   width: bw, height: Math.max(1, Math.abs(yc - yo)) }, cls);
+    });
+
+    // 入场 / 出场标记
+    if (iIn >= 0) {
+      var m = mk("path", { d: "M" + (cx(iIn) - 4) + "," + (TC_H - TC_B + 6) +
+                               " L" + (cx(iIn) + 4) + "," + (TC_H - TC_B + 6) +
+                               " L" + cx(iIn) + "," + (TC_H - TC_B) + " Z" },
+                 "gb-tc__mark gb-tc__mark--in");
+      m.setAttribute("aria-hidden", "true");
+    }
+    if (iOut >= 0 && tr.outcome) {
+      mk("circle", { cx: cx(iOut), cy: y(tr.outcome === "tp" ? tr.target :
+                                        tr.outcome === "stop" ? tr.stop : bars[iOut].c),
+                     r: 3.2 }, "gb-tc__mark gb-tc__mark--out gb-tc__mark--" + tr.outcome);
+    }
+
+    var hrs = (tr.resolvedAt != null && tr.ts != null)
+      ? ((tr.resolvedAt - tr.ts) / 3600).toFixed(2) : null;
+    svg.setAttribute("aria-label",
+      (o.alt || "") || ("\u5355\u7b14\u6210\u4ea4\u7684\u5c0f\u65f6 K \u7ebf\u3002"
+        + (tr.side === "long" ? "\u505a\u591a" : "\u505a\u7a7a") + "\uff0c"
+        + "\u5165\u573a " + (tr.entry != null ? tr.entry.toFixed(1) : "\u2014")
+        + "\uff0c\u6b62\u635f " + (tr.stop != null ? tr.stop.toFixed(1) : "\u2014")
+        + "\uff0c\u76ee\u6807 " + (tr.target != null ? tr.target.toFixed(1) : "\u2014")
+        + "\u3002\u7ed3\u5c40" + (OUTCOME_LABEL[tr.outcome] || "\u672a\u88c1")
+        + (tr.netR != null ? "\uff0c\u51c0 " + (tr.netR > 0 ? "+" : "") + tr.netR.toFixed(2) + "R" : "")
+        + (hrs ? "\uff0c\u6301\u4ed3 " + hrs + " \u5c0f\u65f6" : "") + "\u3002"));
+    add(wrap, svg);
+
+    // 图下三个读数：结局 / 净 R / 持仓——用户点名要的三样
+    var row = h("div", "gb-tc__stats");
+    [["\u7ed3\u5c40", OUTCOME_LABEL[tr.outcome] || "\u672a\u88c1",
+      tr.outcome === "stop" ? "gb-down" : tr.outcome === "tp" ? "gb-up" : "gb-dim"],
+     ["\u51c0\u76c8\u4e8f", tr.netR != null
+        ? (tr.netR > 0 ? "+" : "") + tr.netR.toFixed(2) + " R" : "\u2014",
+      tr.netR == null ? "gb-dim" : tr.netR > 0 ? "gb-up" : "gb-down"],
+     ["\u6301\u4ed3", hrs ? hrs + " h" : "\u2014", "gb-dim"]
+    ].forEach(function (c) {
+      var cell = h("div", "gb-tc__stat");
+      add(cell, h("div", "gb-label", c[0]));
+      add(cell, h("div", "gb-figure " + c[2], c[1]));
+      add(row, cell);
+    });
+    add(wrap, row);
+    if (o.caption) add(wrap, h("figcaption", "gb-tc__cap", o.caption));
+    if (o.basis || o.asof || o.source) {
+      var ml = metaLine(o);
+      if (ml) add(wrap, h("div", "gb-caption", ml));
+    }
+    return wrap;
+  }
+
+  // ── 成交记录 ──────────────────────────────────────────────────────
+  // 窄屏：一行一卡。≥600px 容器宽：表格。断点用**容器查询**，
+  // 因为这个组件会被放进窄栏，而视口宽度回答不了「我这一栏有多宽」。
+  function TradeTape(o) {
+    o = o || {};
+    var rows = o.rows || [];
+    var wrap = h("div", "gb-tt");
+
+    var cards = h("div", "gb-tt__cards");
+    rows.forEach(function (r) {
+      var c = h("article", "gb-tt__card");
+      var top = h("div", "gb-tt__top");
+      add(top, h("span", "gb-figure-sm gb-dim", r.when));
+      var oc = h("span", "gb-tt__oc gb-tt__oc--" + (r.outcome || "open"));
+      oc.textContent = OUTCOME_LABEL[r.outcome] || "\u8fdb\u884c\u4e2d";
+      add(top, oc);
+      add(c, top);
+      var g = h("div", "gb-tt__grid");
+      [["\u5165\u573a", r.entry, ""], ["\u6b62\u635f", r.stop, "gb-down"],
+       ["\u76ee\u6807", r.target, "gb-up"],
+       ["\u51c0\u76c8\u4e8f", r.netR,
+        !r.netR ? "gb-dim" : r.netR.indexOf("-") === 0 ? "gb-down" : "gb-up"],
+       ["\u6301\u4ed3", r.hold, "gb-dim"]].forEach(function (f) {
+        var cell = h("div", null);
+        add(cell, h("div", "gb-label", f[0]));
+        add(cell, h("div", "gb-figure-sm " + f[2], f[1] || "\u2014"));
+        add(g, cell);
+      });
+      add(c, g);
+      add(cards, c);
+    });
+    add(wrap, cards);
+
+    var sc = h("div", "gb-tt__scroll");
+    var tb = h("table", "gb-tt__table");
+    var hd = h("tr");
+    ["\u65f6\u95f4", "\u7ed3\u5c40", "\u5165\u573a", "\u6b62\u635f", "\u76ee\u6807",
+     "\u51c0\u76c8\u4e8f", "\u6301\u4ed3"].forEach(function (t) {
+      add(hd, h("th", null, t));
+    });
+    add(add(tb, h("thead", null)).lastChild, hd);
+    var bd = h("tbody");
+    rows.forEach(function (r) {
+      var tr2 = h("tr");
+      add(tr2, h("td", "gb-figure-sm gb-dim", r.when));
+      var td = h("td", null);
+      var oc2 = h("span", "gb-tt__oc gb-tt__oc--" + (r.outcome || "open"));
+      oc2.textContent = OUTCOME_LABEL[r.outcome] || "\u8fdb\u884c\u4e2d";
+      add(td, oc2); add(tr2, td);
+      add(tr2, h("td", "gb-figure-sm", r.entry || "\u2014"));
+      add(tr2, h("td", "gb-figure-sm gb-down", r.stop || "\u2014"));
+      add(tr2, h("td", "gb-figure-sm gb-up", r.target || "\u2014"));
+      add(tr2, h("td", "gb-figure-sm " +
+        (!r.netR ? "gb-dim" : r.netR.indexOf("-") === 0 ? "gb-down" : "gb-up"),
+        r.netR || "\u2014"));
+      add(tr2, h("td", "gb-figure-sm gb-dim", r.hold || "\u2014"));
+      add(bd, tr2);
+    });
+    add(tb, bd);
+    add(sc, tb);
+    add(wrap, sc);
+    if (o.basis || o.asof || o.source) {
+      var ml2 = metaLine(o);
+      if (ml2) add(wrap, h("div", "gb-caption", ml2));
+    }
+    return wrap;
+  }
+
+  function mount(el, target) {
+    var t = typeof target === "string" ? document.querySelector(target) : target;
+    if (t) t.appendChild(el);
+    return el;
+  }
+
+  root.GojiBTC = {
+    Figure: Figure,
+    ReadingCard: ReadingCard,
+    GateRow: GateRow,
+    GateList: GateList,
+    StrategyTable: StrategyTable,
+    ConsensusScale: ConsensusScale,
+    StageTrack: StageTrack,
+    TabBar: TabBar,
+    SectionNav: SectionNav,
+    TradeChart: TradeChart,
+    TradeTape: TradeTape,
+    ResearchBadge: ResearchBadge,
+    mount: mount
+  };
+})(window);
+
+</script>
+<script>
+  GojiBTC.mount(GojiBTC.ResearchBadge({}), document.getElementById("badge"));
+  GojiBTC.mount(GojiBTC.TradeChart({bars:[{t:1797544800,o:45949.2,h:45976.3,l:45537.7,c:45716.2},{t:1797548400,o:45582.5,h:45725.5,l:44488.0,c:44820.2},{t:1797552000,o:44879.5,h:45448.1,l:44798.0,c:45259.9},{t:1797555600,o:45298.0,h:45522.4,l:45140.7,c:45227.6},{t:1797559200,o:45234.0,h:45248.0,l:44316.0,c:44525.6},{t:1797562800,o:44570.8,h:44831.0,l:44421.4,c:44719.2},{t:1797566400,o:44722.4,h:44825.9,l:44466.0,c:44623.3},{t:1797570000,o:44621.3,h:44870.7,l:44490.0,c:44807.9},{t:1797573600,o:44832.8,h:45083.8,l:44714.6,c:44828.3},{t:1797577200,o:44868.9,h:44913.6,l:44730.0,c:44806.7},{t:1797580800,o:44785.3,h:44902.2,l:44573.6,c:44693.7},{t:1797584400,o:44703.2,h:44752.8,l:44350.5,c:44397.5},{t:1797588000,o:44327.7,h:44679.0,l:44160.4,c:44596.4},{t:1797591600,o:44632.3,h:44695.4,l:44418.2,c:44520.0},{t:1797595200,o:44522.9,h:44577.8,l:44270.0,c:44304.6},{t:1797598800,o:44281.8,h:44338.0,l:43780.0,c:44080.2},{t:1797602400,o:44071.0,h:45529.6,l:43973.8,c:44745.9},{t:1797606000,o:44808.2,h:45411.8,l:44649.1,c:45353.8},{t:1797609600,o:45303.9,h:45822.5,l:45030.0,c:45690.8}],trade:{ts:1797588000,entry:44255.9,stop:43813.3,target:45141.0,outcome:"stop",netR:-1.0600,resolvedAt:1797601376,side:"long"},caption:"最近一笔。灰底是持仓窗口，三条水平线靠线型区分（点=入场、短虚=止损、长虚=目标）。",basis:"联合状态 做多・止损1%・目标2%・时限24h・费来回0.06%",asof:"数据截至 2026-12-19 17:00 UTC",source:"joint_state_obs + flow_1m"}), document.getElementById("c-latest"));
+  GojiBTC.mount(GojiBTC.TradeChart({bars:[{t:1797458400,o:43980.2,h:44272.9,l:43744.7,c:43895.8},{t:1797462000,o:43881.9,h:44166.5,l:43879.0,c:44020.3},{t:1797465600,o:44056.1,h:44577.0,l:43851.7,c:44351.5},{t:1797469200,o:44445.5,h:45368.9,l:44280.1,c:45020.4},{t:1797472800,o:45008.1,h:45040.9,l:44693.0,c:44754.7},{t:1797476400,o:44743.7,h:45166.9,l:44737.9,c:45089.9},{t:1797480000,o:45102.7,h:45188.0,l:44909.5,c:44999.4},{t:1797483600,o:44992.1,h:45158.6,l:44911.9,c:45086.6},{t:1797487200,o:45009.9,h:45268.2,l:44967.2,c:45086.6},{t:1797490800,o:45090.7,h:45327.6,l:45050.0,c:45201.7},{t:1797494400,o:45119.2,h:45277.4,l:44804.6,c:44882.3},{t:1797498000,o:44858.9,h:45162.8,l:44783.9,c:44943.3},{t:1797501600,o:44919.0,h:45678.0,l:44905.4,c:45408.4},{t:1797505200,o:45597.9,h:45850.0,l:45408.3,c:45739.1},{t:1797508800,o:45714.5,h:45928.0,l:45513.3,c:45587.2},{t:1797512400,o:45588.4,h:45613.6,l:45430.8,c:45533.1},{t:1797516000,o:45503.2,h:46256.6,l:45135.2,c:45990.2},{t:1797519600,o:45931.8,h:46293.6,l:45235.1,c:45290.5}],trade:{ts:1797501600,entry:44971.8,stop:44522.1,target:45871.2,outcome:"tp",netR:1.9400,resolvedAt:1797510955,side:"long"},caption:"到目标。灰底是持仓窗口，三条水平线靠线型区分（点=入场、短虚=止损、长虚=目标）。",basis:"联合状态 做多・止损1%・目标2%・时限24h・费来回0.06%",asof:"数据截至 2026-12-19 17:00 UTC",source:"joint_state_obs + flow_1m"}), document.getElementById("c-tp"));
+  GojiBTC.mount(GojiBTC.TradeChart({bars:[{t:1794024000,o:75824.9,h:75888.0,l:75803.8,c:75864.3},{t:1794027600,o:75870.0,h:76014.1,l:75851.0,c:75994.9},{t:1794031200,o:75995.0,h:76030.8,l:75973.2,c:76011.2},{t:1794034800,o:76011.3,h:76087.9,l:75962.0,c:76053.5},{t:1794038400,o:76063.7,h:76161.1,l:76050.2,c:76161.0},{t:1794042000,o:76195.5,h:76210.4,l:75980.9,c:76015.5},{t:1794045600,o:76008.6,h:76043.8,l:75909.0,c:75961.9},{t:1794049200,o:75950.0,h:76002.5,l:75890.0,c:75945.2},{t:1794052800,o:75959.2,h:75981.2,l:75786.8,c:75860.8},{t:1794056400,o:75866.9,h:75950.3,l:75791.1,c:75903.1},{t:1794060000,o:75913.0,h:75950.1,l:75895.0,c:75916.3},{t:1794063600,o:75908.1,h:75916.4,l:75562.0,c:75728.0},{t:1794067200,o:75706.1,h:75770.8,l:75660.0,c:75712.2},{t:1794070800,o:75761.7,h:75845.5,l:75712.2,c:75809.4},{t:1794074400,o:75808.6,h:75860.1,l:75765.2,c:75765.3},{t:1794078000,o:75765.5,h:75798.6,l:75718.9,c:75772.5},{t:1794081600,o:75768.5,h:75776.0,l:75571.6,c:75657.7},{t:1794085200,o:75676.6,h:75715.9,l:75526.9,c:75715.8},{t:1794088800,o:75725.9,h:75779.2,l:75688.3,c:75749.1},{t:1794092400,o:75696.7,h:75895.5,l:75692.0,c:75836.0},{t:1794096000,o:75814.0,h:75836.1,l:75697.9,c:75775.1},{t:1794099600,o:75769.5,h:75797.0,l:75713.3,c:75713.3},{t:1794103200,o:75697.6,h:75766.8,l:75620.8,c:75758.0},{t:1794106800,o:75790.5,h:75903.9,l:75757.9,c:75887.8},{t:1794110400,o:75899.2,h:75942.3,l:75807.3,c:75830.2},{t:1794114000,o:75837.4,h:75877.3,l:75771.6,c:75800.0},{t:1794117600,o:75786.6,h:75834.0,l:75742.1,c:75801.8},{t:1794121200,o:75823.0,h:75966.0,l:75801.7,c:75939.0},{t:1794124800,o:75917.6,h:75939.0,l:75839.8,c:75900.4},{t:1794128400,o:75900.4,h:75934.5,l:75842.6,c:75899.5},{t:1794132000,o:75899.6,h:75903.4,l:75768.7,c:75861.4},{t:1794135600,o:75884.0,h:75998.8,l:75861.3,c:75944.3},{t:1794139200,o:75949.3,h:75967.4,l:75892.8,c:75944.9},{t:1794142800,o:75960.0,h:76168.8,l:75858.5,c:75895.9},{t:1794146400,o:75881.1,h:76027.9,l:75851.4,c:76007.0},{t:1794150000,o:76025.9,h:76067.8,l:75961.7,c:76038.9},{t:1794153600,o:76048.9,h:76070.0,l:75704.2,c:75745.4},{t:1794157200,o:75750.0,h:75825.4,l:75634.0,c:75716.0},{t:1794160800,o:75720.9,h:75937.5,l:75700.0,c:75913.6},{t:1794164400,o:75871.1,h:75913.6,l:75812.3,c:75812.3}],trade:{ts:1794067200,entry:75718.6,stop:74961.4,target:77233.0,outcome:"timeout",netR:0.3762,resolvedAt:1794154324,side:"long"},caption:"到期平仓。灰底是持仓窗口，三条水平线靠线型区分（点=入场、短虚=止损、长虚=目标）。",basis:"联合状态 做多・止损1%・目标2%・时限24h・费来回0.06%",asof:"数据截至 2026-12-19 17:00 UTC",source:"joint_state_obs + flow_1m"}), document.getElementById("c-timeout"));
+  var ROWS = [{"when": "12-18 10:00", "outcome": "stop", "entry": "44255.9", "stop": "43813.3", "target": "45141.0", "netR": "-1.06 R", "hold": "3.72 h"}, {"when": "12-17 10:00", "outcome": "tp", "entry": "44971.8", "stop": "44522.1", "target": "45871.2", "netR": "+1.94 R", "hold": "2.60 h"}, {"when": "12-16 10:00", "outcome": "stop", "entry": "43804.1", "stop": "43366.1", "target": "44680.2", "netR": "-1.06 R", "hold": "4.49 h"}, {"when": "12-15 10:00", "outcome": "tp", "entry": "45019.0", "stop": "44568.8", "target": "45919.4", "netR": "+1.94 R", "hold": "2.56 h"}, {"when": "12-14 04:00", "outcome": "stop", "entry": "47328.1", "stop": "46854.8", "target": "48274.7", "netR": "-1.06 R", "hold": "4.81 h"}, {"when": "12-13 04:00", "outcome": "stop", "entry": "47927.9", "stop": "47448.6", "target": "48886.5", "netR": "-1.06 R", "hold": "12.89 h"}, {"when": "12-12 00:00", "outcome": "tp", "entry": "47142.5", "stop": "46671.1", "target": "48085.3", "netR": "+1.94 R", "hold": "14.47 h"}, {"when": "12-10 21:00", "outcome": "stop", "entry": "47272.0", "stop": "46799.3", "target": "48217.4", "netR": "-1.06 R", "hold": "2.17 h"}, {"when": "12-09 17:00", "outcome": "stop", "entry": "50797.6", "stop": "50289.6", "target": "51813.6", "netR": "-1.06 R", "hold": "2.20 h"}, {"when": "12-08 01:00", "outcome": "tp", "entry": "46805.5", "stop": "46337.4", "target": "47741.6", "netR": "+1.94 R", "hold": "4.98 h"}, {"when": "12-07 01:00", "outcome": "tp", "entry": "46112.2", "stop": "45651.1", "target": "47034.4", "netR": "+1.94 R", "hold": "1.04 h"}, {"when": "12-06 01:00", "outcome": "tp", "entry": "42937.4", "stop": "42508.0", "target": "43796.2", "netR": "+1.94 R", "hold": "1.19 h"}, {"when": "12-05 01:00", "outcome": "stop", "entry": "43969.9", "stop": "43530.2", "target": "44849.3", "netR": "-1.06 R", "hold": "0.82 h"}, {"when": "12-02 04:00", "outcome": "stop", "entry": "59874.3", "stop": "59275.6", "target": "61071.8", "netR": "-1.06 R", "hold": "10.34 h"}, {"when": "12-01 04:00", "outcome": "stop", "entry": "60504.8", "stop": "59899.8", "target": "61714.9", "netR": "-1.06 R", "hold": "18.67 h"}, {"when": "11-29 23:00", "outcome": "tp", "entry": "59056.8", "stop": "58466.2", "target": "60237.9", "netR": "+1.94 R", "hold": "2.44 h"}, {"when": "11-28 23:00", "outcome": "stop", "entry": "59409.7", "stop": "58815.6", "target": "60597.9", "netR": "-1.06 R", "hold": "9.50 h"}, {"when": "11-27 22:00", "outcome": "stop", "entry": "59707.7", "stop": "59110.6", "target": "60901.8", "netR": "-1.06 R", "hold": "12.89 h"}, {"when": "11-26 22:00", "outcome": "tp", "entry": "60547.8", "stop": "59942.3", "target": "61758.8", "netR": "+1.94 R", "hold": "4.63 h"}, {"when": "11-25 22:00", "outcome": "tp", "entry": "60206.0", "stop": "59603.9", "target": "61410.1", "netR": "+1.94 R", "hold": "2.44 h"}, {"when": "11-24 22:00", "outcome": "stop", "entry": "59923.9", "stop": "59324.7", "target": "61122.4", "netR": "-1.06 R", "hold": "3.60 h"}, {"when": "11-23 22:00", "outcome": "stop", "entry": "61290.0", "stop": "60677.1", "target": "62515.8", "netR": "-1.06 R", "hold": "4.19 h"}, {"when": "11-22 20:00", "outcome": "tp", "entry": "60734.0", "stop": "60126.7", "target": "61948.7", "netR": "+1.94 R", "hold": "18.10 h"}, {"when": "11-21 20:00", "outcome": "stop", "entry": "60310.6", "stop": "59707.5", "target": "61516.8", "netR": "-1.06 R", "hold": "6.70 h"}, {"when": "11-20 20:00", "outcome": "stop", "entry": "58486.2", "stop": "57901.3", "target": "59655.9", "netR": "-1.06 R", "hold": "7.70 h"}, {"when": "11-19 17:00", "outcome": "stop", "entry": "62405.3", "stop": "61781.2", "target": "63653.4", "netR": "-1.06 R", "hold": "3.67 h"}, {"when": "11-18 16:00", "outcome": "stop", "entry": "63023.2", "stop": "62393.0", "target": "64283.7", "netR": "-1.06 R", "hold": "0.59 h"}, {"when": "11-17 14:00", "outcome": "stop", "entry": "65036.3", "stop": "64385.9", "target": "66337.0", "netR": "-1.06 R", "hold": "1.84 h"}, {"when": "11-16 14:00", "outcome": "tp", "entry": "64099.9", "stop": "63458.9", "target": "65381.9", "netR": "+1.94 R", "hold": "0.87 h"}, {"when": "11-15 14:00", "outcome": "stop", "entry": "65283.1", "stop": "64630.3", "target": "66588.8", "netR": "-1.06 R", "hold": "0.81 h"}, {"when": "11-14 14:00", "outcome": "stop", "entry": "66792.1", "stop": "66124.2", "target": "68127.9", "netR": "-1.06 R", "hold": "0.53 h"}, {"when": "11-13 14:00", "outcome": "stop", "entry": "69307.0", "stop": "68613.9", "target": "70693.1", "netR": "-1.06 R", "hold": "1.51 h"}, {"when": "11-12 14:00", "outcome": "stop", "entry": "72299.4", "stop": "71576.4", "target": "73745.4", "netR": "-1.06 R", "hold": "0.98 h"}, {"when": "11-11 14:00", "outcome": "stop", "entry": "73829.5", "stop": "73091.2", "target": "75306.1", "netR": "-1.06 R", "hold": "21.65 h"}, {"when": "11-09 18:00", "outcome": "stop", "entry": "74734.1", "stop": "73986.8", "target": "76228.8", "netR": "-1.06 R", "hold": "19.76 h"}, {"when": "11-08 18:00", "outcome": "stop", "entry": "75859.3", "stop": "75100.7", "target": "77376.5", "netR": "-1.06 R", "hold": "4.11 h"}, {"when": "11-07 16:00", "outcome": "timeout", "entry": "75718.6", "stop": "74961.4", "target": "77233.0", "netR": "+0.38 R", "hold": "24.20 h"}, {"when": "11-06 16:00", "outcome": "timeout", "entry": "75508.7", "stop": "74753.6", "target": "77018.9", "netR": "+0.20 R", "hold": "24.04 h"}, {"when": "11-05 16:00", "outcome": "stop", "entry": "75941.3", "stop": "75181.9", "target": "77460.1", "netR": "-1.06 R", "hold": "7.24 h"}, {"when": "11-04 16:00", "outcome": "stop", "entry": "80285.1", "stop": "79482.2", "target": "81890.8", "netR": "-1.06 R", "hold": "22.46 h"}, {"when": "11-03 16:00", "outcome": "stop", "entry": "77644.8", "stop": "76868.4", "target": "79197.7", "netR": "-1.06 R", "hold": "8.72 h"}, {"when": "11-02 15:00", "outcome": "stop", "entry": "77837.9", "stop": "77059.5", "target": "79394.7", "netR": "-1.06 R", "hold": "2.71 h"}, {"when": "11-01 15:00", "outcome": "timeout", "entry": "78039.0", "stop": "77258.6", "target": "79599.8", "netR": "-0.28 R", "hold": "24.13 h"}, {"when": "10-31 15:00", "outcome": "timeout", "entry": "77379.9", "stop": "76606.1", "target": "78927.5", "netR": "+0.76 R", "hold": "24.15 h"}, {"when": "10-30 14:00", "outcome": "timeout", "entry": "76840.1", "stop": "76071.7", "target": "78376.9", "netR": "+0.76 R", "hold": "24.09 h"}, {"when": "10-29 14:00", "outcome": "tp", "entry": "80330.2", "stop": "79526.9", "target": "81936.8", "netR": "+1.94 R", "hold": "2.33 h"}, {"when": "10-28 14:00", "outcome": "stop", "entry": "80660.9", "stop": "79854.3", "target": "82274.1", "netR": "-1.06 R", "hold": "12.25 h"}, {"when": "10-27 14:00", "outcome": "tp", "entry": "79880.0", "stop": "79081.2", "target": "81477.6", "netR": "+1.94 R", "hold": "18.52 h"}, {"when": "10-26 14:00", "outcome": "timeout", "entry": "79630.6", "stop": "78834.3", "target": "81223.2", "netR": "+0.32 R", "hold": "24.04 h"}, {"when": "10-25 12:00", "outcome": "stop", "entry": "80502.8", "stop": "79697.8", "target": "82112.9", "netR": "-1.06 R", "hold": "13.88 h"}, {"when": "10-24 12:00", "outcome": "stop", "entry": "80541.9", "stop": "79736.5", "target": "82152.7", "netR": "-1.06 R", "hold": "3.42 h"}, {"when": "10-23 12:00", "outcome": "stop", "entry": "81633.6", "stop": "80817.3", "target": "83266.3", "netR": "-1.06 R", "hold": "11.10 h"}, {"when": "10-22 12:00", "outcome": "stop", "entry": "81747.5", "stop": "80930.0", "target": "83382.4", "netR": "-1.06 R", "hold": "5.10 h"}, {"when": "10-21 12:00", "outcome": "stop", "entry": "83551.3", "stop": "82715.8", "target": "85222.3", "netR": "-1.06 R", "hold": "14.54 h"}, {"when": "10-20 12:00", "outcome": "tp", "entry": "81494.1", "stop": "80679.2", "target": "83124.0", "netR": "+1.94 R", "hold": "2.42 h"}, {"when": "10-19 10:00", "outcome": "stop", "entry": "82663.1", "stop": "81836.5", "target": "84316.4", "netR": "-1.06 R", "hold": "4.08 h"}, {"when": "10-18 10:00", "outcome": "stop", "entry": "82193.0", "stop": "81371.1", "target": "83836.9", "netR": "-1.06 R", "hold": "3.57 h"}, {"when": "10-17 08:00", "outcome": "stop", "entry": "81686.9", "stop": "80870.0", "target": "83320.6", "netR": "-1.06 R", "hold": "13.69 h"}, {"when": "10-16 06:00", "outcome": "stop", "entry": "82093.8", "stop": "81272.9", "target": "83735.7", "netR": "-1.06 R", "hold": "10.07 h"}, {"when": "10-15 03:00", "outcome": "stop", "entry": "81100.1", "stop": "80289.1", "target": "82722.1", "netR": "-1.06 R", "hold": "10.49 h"}, {"when": "10-14 03:00", "outcome": "stop", "entry": "83670.4", "stop": "82833.7", "target": "85343.8", "netR": "-1.06 R", "hold": "9.53 h"}, {"when": "10-13 03:00", "outcome": "timeout", "entry": "82870.5", "stop": "82041.8", "target": "84527.9", "netR": "+0.83 R", "hold": "24.07 h"}, {"when": "10-11 17:00", "outcome": "stop", "entry": "83756.8", "stop": "82919.2", "target": "85431.9", "netR": "-1.06 R", "hold": "19.78 h"}, {"when": "10-10 16:00", "outcome": "timeout", "entry": "82992.8", "stop": "82162.9", "target": "84652.7", "netR": "+0.87 R", "hold": "24.07 h"}, {"when": "10-09 16:00", "outcome": "timeout", "entry": "82919.9", "stop": "82090.7", "target": "84578.3", "netR": "+0.05 R", "hold": "24.05 h"}, {"when": "10-08 16:00", "outcome": "tp", "entry": "81017.5", "stop": "80207.3", "target": "82637.9", "netR": "+1.94 R", "hold": "16.33 h"}, {"when": "10-07 16:00", "outcome": "stop", "entry": "83540.0", "stop": "82704.6", "target": "85210.8", "netR": "-1.06 R", "hold": "11.45 h"}, {"when": "10-06 03:00", "outcome": "stop", "entry": "85513.8", "stop": "84658.7", "target": "87224.1", "netR": "-1.06 R", "hold": "23.08 h"}, {"when": "10-05 03:00", "outcome": "stop", "entry": "86459.7", "stop": "85595.1", "target": "88188.9", "netR": "-1.06 R", "hold": "1.79 h"}, {"when": "10-04 03:00", "outcome": "tp", "entry": "84765.0", "stop": "83917.4", "target": "86460.3", "netR": "+1.94 R", "hold": "19.35 h"}, {"when": "10-03 03:00", "outcome": "timeout", "entry": "84498.1", "stop": "83653.1", "target": "86188.1", "netR": "+0.26 R", "hold": "24.02 h"}, {"when": "10-02 03:00", "outcome": "tp", "entry": "85255.1", "stop": "84402.6", "target": "86960.2", "netR": "+1.94 R", "hold": "9.75 h"}, {"when": "09-30 21:00", "outcome": "timeout", "entry": "83725.9", "stop": "82888.6", "target": "85400.4", "netR": "+0.97 R", "hold": "24.05 h"}, {"when": "09-29 21:00", "outcome": "tp", "entry": "83509.6", "stop": "82674.5", "target": "85179.8", "netR": "+1.94 R", "hold": "16.04 h"}, {"when": "09-28 21:00", "outcome": "stop", "entry": "83624.9", "stop": "82788.6", "target": "85297.4", "netR": "-1.06 R", "hold": "4.45 h"}, {"when": "09-27 21:00", "outcome": "stop", "entry": "84538.1", "stop": "83692.7", "target": "86228.9", "netR": "-1.06 R", "hold": "4.89 h"}, {"when": "09-26 18:00", "outcome": "timeout", "entry": "84069.9", "stop": "83229.2", "target": "85751.3", "netR": "+0.48 R", "hold": "24.22 h"}, {"when": "09-25 18:00", "outcome": "timeout", "entry": "83934.9", "stop": "83095.6", "target": "85613.6", "netR": "+0.12 R", "hold": "24.20 h"}, {"when": "09-24 18:00", "outcome": "stop", "entry": "84053.3", "stop": "83212.8", "target": "85734.4", "netR": "-1.06 R", "hold": "20.33 h"}, {"when": "09-23 17:00", "outcome": "stop", "entry": "83830.2", "stop": "82991.9", "target": "85506.8", "netR": "-1.06 R", "hold": "16.71 h"}, {"when": "09-22 17:00", "outcome": "stop", "entry": "86406.1", "stop": "85542.0", "target": "88134.2", "netR": "-1.06 R", "hold": "18.48 h"}, {"when": "09-21 17:00", "outcome": "stop", "entry": "85975.3", "stop": "85115.6", "target": "87694.8", "netR": "-1.06 R", "hold": "12.65 h"}, {"when": "09-20 17:00", "outcome": "tp", "entry": "81167.7", "stop": "80356.0", "target": "82791.1", "netR": "+1.94 R", "hold": "16.26 h"}];
+  GojiBTC.mount(GojiBTC.TradeTape({
+    rows: ROWS.slice(0, 12),
+    basis: "净盈亏按 R（1R = 止损距 1%），已扣来回费 0.06%",
+    asof: "数据截至 2026-12-19 17:00 UTC",
+    source: "joint_state_obs"
+  }), document.getElementById("tape"));
+  GojiBTC.mount(GojiBTC.TradeTape({ rows: ROWS.slice(12) }),
+                document.getElementById("tape-all"));
+</script>
+</body>
+</html>

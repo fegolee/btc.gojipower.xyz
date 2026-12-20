@@ -3,3 +3,6 @@ __pycache__/
 .DS_Store
 # 本地构建时可能出现的副本
 /tmp/
+
+# 部署配置（服务器地址和密钥路径不进仓库）
+deploy.env

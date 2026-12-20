@@ -1,0 +1,55 @@
+{
+ "generated_at": "2026-12-20T11:38:35Z",
+ "expires_at": "2026-12-20T12:53:35Z",
+ "note": "这些文件由交易系统的生成脚本按各数据源的频率重写。当前是 2026-12-20 的快照。",
+ "feeds": [
+  {
+   "name": "宏观读数",
+   "file": "market.json",
+   "producer": "交易系统宏观取数",
+   "cadence": "每 2 小时",
+   "as_of": "2026-12-05",
+   "status": "snapshot"
+  },
+  {
+   "name": "订单流与杠杆",
+   "file": "market.json",
+   "producer": "交易系统 15 分钟快照",
+   "cadence": "每 15 分钟",
+   "as_of": null,
+   "status": "pending"
+  },
+  {
+   "name": "本周共识与日程",
+   "file": "consensus.json",
+   "producer": "周日例行前瞻",
+   "cadence": "每周日",
+   "as_of": "2026-12-20",
+   "status": "snapshot"
+  },
+  {
+   "name": "策略状态",
+   "file": "strategies.json",
+   "producer": "交易系统信号库（和实盘轨迹页同源）",
+   "cadence": "每小时",
+   "as_of": "2026-12-19",
+   "status": "snapshot"
+  },
+  {
+   "name": "研究日志",
+   "file": "research.json",
+   "producer": "研究仓库的提交记录",
+   "cadence": "每次提交",
+   "as_of": "2026-12-20",
+   "status": "snapshot"
+  },
+  {
+   "name": "行业监测简报",
+   "file": "monitor.json",
+   "producer": "监测 Agent 每日帖",
+   "cadence": "每天",
+   "as_of": null,
+   "status": "pending"
+  }
+ ]
+}
