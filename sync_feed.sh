@@ -34,7 +34,23 @@ for f in "${FILES[@]}"; do
   fi
   # ②③④ 解析得了吗 / 是不是这个契约 / 有没有比现有的旧
   if ! python3 - "$tmp" "$FEED_DIR/$f" <<'PY'
-import json, sys, pathlib
+import json, sys, pathlib, re, calendar, time
+
+def epoch(s):
+    """ISO 时刻 → epoch。**不比字符串**：字典序等于时间序只在格式永不变化时
+    成立，而那是一个偶然性质，不是约定。接受 Z 与 ±HH:MM / ±HHMM 偏移，
+    别的形状返回 None（由调用方决定怎么办）。"""
+    if not isinstance(s, str): return None
+    m = re.fullmatch(r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.\d+)?"
+                     r"(Z|[+-]\d{2}:?\d{2})", s.strip())
+    if not m: return None
+    t = calendar.timegm(time.strptime(m.group(1), "%Y-%m-%dT%H:%M:%S"))
+    off = m.group(2)
+    if off == "Z": return t
+    sign = 1 if off[0] == "+" else -1
+    hh, mm = off[1:].replace(":", "")[:2], off[1:].replace(":", "")[2:]
+    return t - sign * (int(hh) * 3600 + int(mm) * 60)
+
 new, cur = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 try:
     d = json.loads(new.read_text(encoding="utf-8"))
@@ -42,10 +58,15 @@ except Exception as e:
     sys.exit(f"解析不了：{e}")
 if not isinstance(d, dict) or "schema_version" not in d or "generated_at" not in d:
     sys.exit("不是这个契约（缺 schema_version 或 generated_at）")
+t_new = epoch(d["generated_at"])
+if t_new is None:
+    sys.exit(f"generated_at 不是认得出的 ISO 时刻：{d['generated_at']!r}")
 if cur.exists():
     try:
         old = json.loads(cur.read_text(encoding="utf-8"))
-        if old.get("generated_at") and d["generated_at"] < old["generated_at"]:
+        t_old = epoch(old.get("generated_at"))
+        # 现有那份读不出时刻就让新的覆盖它（它本来就是可疑的那一份）
+        if t_old is not None and t_new < t_old:
             sys.exit(f"比现有的旧（新 {d['generated_at']} < 现 {old['generated_at']}），不覆盖")
     except SystemExit: raise
     except Exception: pass          # 现有那份坏了就让新的覆盖它
