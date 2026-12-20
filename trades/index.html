@@ -441,8 +441,8 @@ footer{color:var(--ink-faint);font-size:12px;line-height:18px;
     </div>
     <p class="gb-caption">三个 24 小时滞后窗的变量（现货 CVD、资金费变化、持仓量变化）
       决定一张 8 格查找表，落在 <code class="gb-code">long</code> 的格子就做多。
-      下面是这条线<b>真实下过的每一笔</b>。数据截至 2026-12-19 17:00 UTC（源表 MAX(ts)（本机是权威机，没有快照清单））。</p>
-    <p class="gb-caption gb-warn">这条线前向 83 笔、合计 -11.48 R，
+      下面是这条线<b>真实下过的每一笔</b>。数据截至 <span id="hd-asof">—</span>。</p>
+    <p class="gb-caption gb-warn">这条线前向 <span id="hd-n">—</span> 笔、合计 <span id="hd-r">—</span>，
       <b>没有通过任何裁决门槛</b>。这一页只陈列事实，不给结论，更不是交易建议。</p>
   </header>
 
@@ -450,22 +450,19 @@ footer{color:var(--ink-faint);font-size:12px;line-height:18px;
     <h2>这条线到目前为止</h2>
     <div class="four">
       <div class="gb-tc__stat"><div class="gb-label">已裁笔数</div>
-        <div class="gb-figure-lg">83</div>
-        <div class="gb-caption">全部做多（83/83）</div></div>
+        <div class="gb-figure-lg" id="st-n">—</div>
+        <div class="gb-caption" id="st-side">—</div></div>
       <div class="gb-tc__stat"><div class="gb-label">不亏比例</div>
-        <div class="gb-figure-lg">37.3%</div>
-        <div class="gb-caption">31 / 83</div></div>
+        <div class="gb-figure-lg" id="st-wr">—</div>
+        <div class="gb-caption" id="st-wrn">—</div></div>
       <div class="gb-tc__stat"><div class="gb-label">合计净盈亏</div>
-        <div class="gb-figure-lg gb-down">-11.48 R</div>
-        <div class="gb-caption">每笔 -0.1383 R</div></div>
+        <div class="gb-figure-lg" id="st-r">—</div>
+        <div class="gb-caption" id="st-rpt">—</div></div>
       <div class="gb-tc__stat"><div class="gb-label">中位持仓</div>
-        <div class="gb-figure-lg">9.75 h</div>
-        <div class="gb-caption">时限 24 h</div></div>
+        <div class="gb-figure-lg" id="st-hold">—</div>
+        <div class="gb-caption" id="st-holdcap">—</div></div>
     </div>
-    <p class="gb-caption">不亏 <b>37.3%</b>（31/83） · <b>实际</b>盈亏比 <b>1.32</b> · 按它算保本要 <b>43.0%</b> ⇒ 差 <b>-5.7pp</b>。<br>
-      <b>这三个数要一起读</b>：单看不亏比例会以为接近保本，而设计盈亏比 2.0 对应的
-      33.3% 不是这条线的保本线——到期平仓那一臂几乎不付钱，把实际盈亏比拉到了
-      1.32。</p>
+    <p class="gb-caption" id="st-read">—</p>
   </section>
 
   <hr class="rule">
@@ -480,9 +477,9 @@ footer{color:var(--ink-faint);font-size:12px;line-height:18px;
 
   <section class="sec">
     <h2>结局分布</h2>
-    <div class="four"><div class="gb-tc__stat"><div class="gb-label">到目标</div><div class="gb-figure">19 笔 · 22.9%</div><div class="gb-caption">均值 +1.9400 R · 合计 +36.86 R · 中位持仓 4.63 h</div></div><div class="gb-tc__stat"><div class="gb-label">止损</div><div class="gb-figure">51 笔 · 61.4%</div><div class="gb-caption">均值 -1.0600 R · 合计 -54.06 R · 中位持仓 7.24 h</div></div><div class="gb-tc__stat"><div class="gb-label">到期平仓</div><div class="gb-figure">13 笔 · 15.7%</div><div class="gb-caption">均值 +0.4400 R · 合计 +5.72 R · 中位持仓 24.07 h</div></div></div>
+    <div class="four" id="arms"></div>
     <p class="gb-caption"><b>到期那一臂要单独看</b>：它几乎不付钱，均值和另外两臂
-      不是一回事，而它正是把实际盈亏比从设计的 2.0 拉到 1.32 的那一臂。</p>
+      不是一回事，而它正是把实际盈亏比从设计的 2.0 拉到 <span id="rr-inline">—</span> 的那一臂。</p>
   </section>
 
   <hr class="rule">
@@ -490,7 +487,7 @@ footer{color:var(--ink-faint);font-size:12px;line-height:18px;
   <section class="sec">
     <h2>成交记录</h2>
     <div id="tape"></div>
-    <details><summary>展开其余 71 笔（全部 83 笔）</summary>
+    <details><summary>展开其余 <span id="more-n">—</span> 笔（全部 <span id="all-n">—</span> 笔）</summary>
       <div id="tape-all" style="margin-top:var(--space-4)"></div></details>
   </section>
 
@@ -1063,18 +1060,165 @@ footer{color:var(--ink-faint);font-size:12px;line-height:18px;
 </script>
 <script>
   GojiBTC.mount(GojiBTC.ResearchBadge({}), document.getElementById("badge"));
-  GojiBTC.mount(GojiBTC.TradeChart({bars:[{t:1797544800,o:45949.2,h:45976.3,l:45537.7,c:45716.2},{t:1797548400,o:45582.5,h:45725.5,l:44488.0,c:44820.2},{t:1797552000,o:44879.5,h:45448.1,l:44798.0,c:45259.9},{t:1797555600,o:45298.0,h:45522.4,l:45140.7,c:45227.6},{t:1797559200,o:45234.0,h:45248.0,l:44316.0,c:44525.6},{t:1797562800,o:44570.8,h:44831.0,l:44421.4,c:44719.2},{t:1797566400,o:44722.4,h:44825.9,l:44466.0,c:44623.3},{t:1797570000,o:44621.3,h:44870.7,l:44490.0,c:44807.9},{t:1797573600,o:44832.8,h:45083.8,l:44714.6,c:44828.3},{t:1797577200,o:44868.9,h:44913.6,l:44730.0,c:44806.7},{t:1797580800,o:44785.3,h:44902.2,l:44573.6,c:44693.7},{t:1797584400,o:44703.2,h:44752.8,l:44350.5,c:44397.5},{t:1797588000,o:44327.7,h:44679.0,l:44160.4,c:44596.4},{t:1797591600,o:44632.3,h:44695.4,l:44418.2,c:44520.0},{t:1797595200,o:44522.9,h:44577.8,l:44270.0,c:44304.6},{t:1797598800,o:44281.8,h:44338.0,l:43780.0,c:44080.2},{t:1797602400,o:44071.0,h:45529.6,l:43973.8,c:44745.9},{t:1797606000,o:44808.2,h:45411.8,l:44649.1,c:45353.8},{t:1797609600,o:45303.9,h:45822.5,l:45030.0,c:45690.8}],trade:{ts:1797588000,entry:44255.9,stop:43813.3,target:45141.0,outcome:"stop",netR:-1.0600,resolvedAt:1797601376,side:"long"},caption:"最近一笔。灰底是持仓窗口，三条水平线靠线型区分（点=入场、短虚=止损、长虚=目标）。",basis:"联合状态 做多・止损1%・目标2%・时限24h・费来回0.06%",asof:"数据截至 2026-12-19 17:00 UTC",source:"joint_state_obs + flow_1m"}), document.getElementById("c-latest"));
-  GojiBTC.mount(GojiBTC.TradeChart({bars:[{t:1797458400,o:43980.2,h:44272.9,l:43744.7,c:43895.8},{t:1797462000,o:43881.9,h:44166.5,l:43879.0,c:44020.3},{t:1797465600,o:44056.1,h:44577.0,l:43851.7,c:44351.5},{t:1797469200,o:44445.5,h:45368.9,l:44280.1,c:45020.4},{t:1797472800,o:45008.1,h:45040.9,l:44693.0,c:44754.7},{t:1797476400,o:44743.7,h:45166.9,l:44737.9,c:45089.9},{t:1797480000,o:45102.7,h:45188.0,l:44909.5,c:44999.4},{t:1797483600,o:44992.1,h:45158.6,l:44911.9,c:45086.6},{t:1797487200,o:45009.9,h:45268.2,l:44967.2,c:45086.6},{t:1797490800,o:45090.7,h:45327.6,l:45050.0,c:45201.7},{t:1797494400,o:45119.2,h:45277.4,l:44804.6,c:44882.3},{t:1797498000,o:44858.9,h:45162.8,l:44783.9,c:44943.3},{t:1797501600,o:44919.0,h:45678.0,l:44905.4,c:45408.4},{t:1797505200,o:45597.9,h:45850.0,l:45408.3,c:45739.1},{t:1797508800,o:45714.5,h:45928.0,l:45513.3,c:45587.2},{t:1797512400,o:45588.4,h:45613.6,l:45430.8,c:45533.1},{t:1797516000,o:45503.2,h:46256.6,l:45135.2,c:45990.2},{t:1797519600,o:45931.8,h:46293.6,l:45235.1,c:45290.5}],trade:{ts:1797501600,entry:44971.8,stop:44522.1,target:45871.2,outcome:"tp",netR:1.9400,resolvedAt:1797510955,side:"long"},caption:"到目标。灰底是持仓窗口，三条水平线靠线型区分（点=入场、短虚=止损、长虚=目标）。",basis:"联合状态 做多・止损1%・目标2%・时限24h・费来回0.06%",asof:"数据截至 2026-12-19 17:00 UTC",source:"joint_state_obs + flow_1m"}), document.getElementById("c-tp"));
-  GojiBTC.mount(GojiBTC.TradeChart({bars:[{t:1794024000,o:75824.9,h:75888.0,l:75803.8,c:75864.3},{t:1794027600,o:75870.0,h:76014.1,l:75851.0,c:75994.9},{t:1794031200,o:75995.0,h:76030.8,l:75973.2,c:76011.2},{t:1794034800,o:76011.3,h:76087.9,l:75962.0,c:76053.5},{t:1794038400,o:76063.7,h:76161.1,l:76050.2,c:76161.0},{t:1794042000,o:76195.5,h:76210.4,l:75980.9,c:76015.5},{t:1794045600,o:76008.6,h:76043.8,l:75909.0,c:75961.9},{t:1794049200,o:75950.0,h:76002.5,l:75890.0,c:75945.2},{t:1794052800,o:75959.2,h:75981.2,l:75786.8,c:75860.8},{t:1794056400,o:75866.9,h:75950.3,l:75791.1,c:75903.1},{t:1794060000,o:75913.0,h:75950.1,l:75895.0,c:75916.3},{t:1794063600,o:75908.1,h:75916.4,l:75562.0,c:75728.0},{t:1794067200,o:75706.1,h:75770.8,l:75660.0,c:75712.2},{t:1794070800,o:75761.7,h:75845.5,l:75712.2,c:75809.4},{t:1794074400,o:75808.6,h:75860.1,l:75765.2,c:75765.3},{t:1794078000,o:75765.5,h:75798.6,l:75718.9,c:75772.5},{t:1794081600,o:75768.5,h:75776.0,l:75571.6,c:75657.7},{t:1794085200,o:75676.6,h:75715.9,l:75526.9,c:75715.8},{t:1794088800,o:75725.9,h:75779.2,l:75688.3,c:75749.1},{t:1794092400,o:75696.7,h:75895.5,l:75692.0,c:75836.0},{t:1794096000,o:75814.0,h:75836.1,l:75697.9,c:75775.1},{t:1794099600,o:75769.5,h:75797.0,l:75713.3,c:75713.3},{t:1794103200,o:75697.6,h:75766.8,l:75620.8,c:75758.0},{t:1794106800,o:75790.5,h:75903.9,l:75757.9,c:75887.8},{t:1794110400,o:75899.2,h:75942.3,l:75807.3,c:75830.2},{t:1794114000,o:75837.4,h:75877.3,l:75771.6,c:75800.0},{t:1794117600,o:75786.6,h:75834.0,l:75742.1,c:75801.8},{t:1794121200,o:75823.0,h:75966.0,l:75801.7,c:75939.0},{t:1794124800,o:75917.6,h:75939.0,l:75839.8,c:75900.4},{t:1794128400,o:75900.4,h:75934.5,l:75842.6,c:75899.5},{t:1794132000,o:75899.6,h:75903.4,l:75768.7,c:75861.4},{t:1794135600,o:75884.0,h:75998.8,l:75861.3,c:75944.3},{t:1794139200,o:75949.3,h:75967.4,l:75892.8,c:75944.9},{t:1794142800,o:75960.0,h:76168.8,l:75858.5,c:75895.9},{t:1794146400,o:75881.1,h:76027.9,l:75851.4,c:76007.0},{t:1794150000,o:76025.9,h:76067.8,l:75961.7,c:76038.9},{t:1794153600,o:76048.9,h:76070.0,l:75704.2,c:75745.4},{t:1794157200,o:75750.0,h:75825.4,l:75634.0,c:75716.0},{t:1794160800,o:75720.9,h:75937.5,l:75700.0,c:75913.6},{t:1794164400,o:75871.1,h:75913.6,l:75812.3,c:75812.3}],trade:{ts:1794067200,entry:75718.6,stop:74961.4,target:77233.0,outcome:"timeout",netR:0.3762,resolvedAt:1794154324,side:"long"},caption:"到期平仓。灰底是持仓窗口，三条水平线靠线型区分（点=入场、短虚=止损、长虚=目标）。",basis:"联合状态 做多・止损1%・目标2%・时限24h・费来回0.06%",asof:"数据截至 2026-12-19 17:00 UTC",source:"joint_state_obs + flow_1m"}), document.getElementById("c-timeout"));
-  var ROWS = [{"when": "12-18 10:00", "outcome": "stop", "entry": "44255.9", "stop": "43813.3", "target": "45141.0", "netR": "-1.06 R", "hold": "3.72 h"}, {"when": "12-17 10:00", "outcome": "tp", "entry": "44971.8", "stop": "44522.1", "target": "45871.2", "netR": "+1.94 R", "hold": "2.60 h"}, {"when": "12-16 10:00", "outcome": "stop", "entry": "43804.1", "stop": "43366.1", "target": "44680.2", "netR": "-1.06 R", "hold": "4.49 h"}, {"when": "12-15 10:00", "outcome": "tp", "entry": "45019.0", "stop": "44568.8", "target": "45919.4", "netR": "+1.94 R", "hold": "2.56 h"}, {"when": "12-14 04:00", "outcome": "stop", "entry": "47328.1", "stop": "46854.8", "target": "48274.7", "netR": "-1.06 R", "hold": "4.81 h"}, {"when": "12-13 04:00", "outcome": "stop", "entry": "47927.9", "stop": "47448.6", "target": "48886.5", "netR": "-1.06 R", "hold": "12.89 h"}, {"when": "12-12 00:00", "outcome": "tp", "entry": "47142.5", "stop": "46671.1", "target": "48085.3", "netR": "+1.94 R", "hold": "14.47 h"}, {"when": "12-10 21:00", "outcome": "stop", "entry": "47272.0", "stop": "46799.3", "target": "48217.4", "netR": "-1.06 R", "hold": "2.17 h"}, {"when": "12-09 17:00", "outcome": "stop", "entry": "50797.6", "stop": "50289.6", "target": "51813.6", "netR": "-1.06 R", "hold": "2.20 h"}, {"when": "12-08 01:00", "outcome": "tp", "entry": "46805.5", "stop": "46337.4", "target": "47741.6", "netR": "+1.94 R", "hold": "4.98 h"}, {"when": "12-07 01:00", "outcome": "tp", "entry": "46112.2", "stop": "45651.1", "target": "47034.4", "netR": "+1.94 R", "hold": "1.04 h"}, {"when": "12-06 01:00", "outcome": "tp", "entry": "42937.4", "stop": "42508.0", "target": "43796.2", "netR": "+1.94 R", "hold": "1.19 h"}, {"when": "12-05 01:00", "outcome": "stop", "entry": "43969.9", "stop": "43530.2", "target": "44849.3", "netR": "-1.06 R", "hold": "0.82 h"}, {"when": "12-02 04:00", "outcome": "stop", "entry": "59874.3", "stop": "59275.6", "target": "61071.8", "netR": "-1.06 R", "hold": "10.34 h"}, {"when": "12-01 04:00", "outcome": "stop", "entry": "60504.8", "stop": "59899.8", "target": "61714.9", "netR": "-1.06 R", "hold": "18.67 h"}, {"when": "11-29 23:00", "outcome": "tp", "entry": "59056.8", "stop": "58466.2", "target": "60237.9", "netR": "+1.94 R", "hold": "2.44 h"}, {"when": "11-28 23:00", "outcome": "stop", "entry": "59409.7", "stop": "58815.6", "target": "60597.9", "netR": "-1.06 R", "hold": "9.50 h"}, {"when": "11-27 22:00", "outcome": "stop", "entry": "59707.7", "stop": "59110.6", "target": "60901.8", "netR": "-1.06 R", "hold": "12.89 h"}, {"when": "11-26 22:00", "outcome": "tp", "entry": "60547.8", "stop": "59942.3", "target": "61758.8", "netR": "+1.94 R", "hold": "4.63 h"}, {"when": "11-25 22:00", "outcome": "tp", "entry": "60206.0", "stop": "59603.9", "target": "61410.1", "netR": "+1.94 R", "hold": "2.44 h"}, {"when": "11-24 22:00", "outcome": "stop", "entry": "59923.9", "stop": "59324.7", "target": "61122.4", "netR": "-1.06 R", "hold": "3.60 h"}, {"when": "11-23 22:00", "outcome": "stop", "entry": "61290.0", "stop": "60677.1", "target": "62515.8", "netR": "-1.06 R", "hold": "4.19 h"}, {"when": "11-22 20:00", "outcome": "tp", "entry": "60734.0", "stop": "60126.7", "target": "61948.7", "netR": "+1.94 R", "hold": "18.10 h"}, {"when": "11-21 20:00", "outcome": "stop", "entry": "60310.6", "stop": "59707.5", "target": "61516.8", "netR": "-1.06 R", "hold": "6.70 h"}, {"when": "11-20 20:00", "outcome": "stop", "entry": "58486.2", "stop": "57901.3", "target": "59655.9", "netR": "-1.06 R", "hold": "7.70 h"}, {"when": "11-19 17:00", "outcome": "stop", "entry": "62405.3", "stop": "61781.2", "target": "63653.4", "netR": "-1.06 R", "hold": "3.67 h"}, {"when": "11-18 16:00", "outcome": "stop", "entry": "63023.2", "stop": "62393.0", "target": "64283.7", "netR": "-1.06 R", "hold": "0.59 h"}, {"when": "11-17 14:00", "outcome": "stop", "entry": "65036.3", "stop": "64385.9", "target": "66337.0", "netR": "-1.06 R", "hold": "1.84 h"}, {"when": "11-16 14:00", "outcome": "tp", "entry": "64099.9", "stop": "63458.9", "target": "65381.9", "netR": "+1.94 R", "hold": "0.87 h"}, {"when": "11-15 14:00", "outcome": "stop", "entry": "65283.1", "stop": "64630.3", "target": "66588.8", "netR": "-1.06 R", "hold": "0.81 h"}, {"when": "11-14 14:00", "outcome": "stop", "entry": "66792.1", "stop": "66124.2", "target": "68127.9", "netR": "-1.06 R", "hold": "0.53 h"}, {"when": "11-13 14:00", "outcome": "stop", "entry": "69307.0", "stop": "68613.9", "target": "70693.1", "netR": "-1.06 R", "hold": "1.51 h"}, {"when": "11-12 14:00", "outcome": "stop", "entry": "72299.4", "stop": "71576.4", "target": "73745.4", "netR": "-1.06 R", "hold": "0.98 h"}, {"when": "11-11 14:00", "outcome": "stop", "entry": "73829.5", "stop": "73091.2", "target": "75306.1", "netR": "-1.06 R", "hold": "21.65 h"}, {"when": "11-09 18:00", "outcome": "stop", "entry": "74734.1", "stop": "73986.8", "target": "76228.8", "netR": "-1.06 R", "hold": "19.76 h"}, {"when": "11-08 18:00", "outcome": "stop", "entry": "75859.3", "stop": "75100.7", "target": "77376.5", "netR": "-1.06 R", "hold": "4.11 h"}, {"when": "11-07 16:00", "outcome": "timeout", "entry": "75718.6", "stop": "74961.4", "target": "77233.0", "netR": "+0.38 R", "hold": "24.20 h"}, {"when": "11-06 16:00", "outcome": "timeout", "entry": "75508.7", "stop": "74753.6", "target": "77018.9", "netR": "+0.20 R", "hold": "24.04 h"}, {"when": "11-05 16:00", "outcome": "stop", "entry": "75941.3", "stop": "75181.9", "target": "77460.1", "netR": "-1.06 R", "hold": "7.24 h"}, {"when": "11-04 16:00", "outcome": "stop", "entry": "80285.1", "stop": "79482.2", "target": "81890.8", "netR": "-1.06 R", "hold": "22.46 h"}, {"when": "11-03 16:00", "outcome": "stop", "entry": "77644.8", "stop": "76868.4", "target": "79197.7", "netR": "-1.06 R", "hold": "8.72 h"}, {"when": "11-02 15:00", "outcome": "stop", "entry": "77837.9", "stop": "77059.5", "target": "79394.7", "netR": "-1.06 R", "hold": "2.71 h"}, {"when": "11-01 15:00", "outcome": "timeout", "entry": "78039.0", "stop": "77258.6", "target": "79599.8", "netR": "-0.28 R", "hold": "24.13 h"}, {"when": "10-31 15:00", "outcome": "timeout", "entry": "77379.9", "stop": "76606.1", "target": "78927.5", "netR": "+0.76 R", "hold": "24.15 h"}, {"when": "10-30 14:00", "outcome": "timeout", "entry": "76840.1", "stop": "76071.7", "target": "78376.9", "netR": "+0.76 R", "hold": "24.09 h"}, {"when": "10-29 14:00", "outcome": "tp", "entry": "80330.2", "stop": "79526.9", "target": "81936.8", "netR": "+1.94 R", "hold": "2.33 h"}, {"when": "10-28 14:00", "outcome": "stop", "entry": "80660.9", "stop": "79854.3", "target": "82274.1", "netR": "-1.06 R", "hold": "12.25 h"}, {"when": "10-27 14:00", "outcome": "tp", "entry": "79880.0", "stop": "79081.2", "target": "81477.6", "netR": "+1.94 R", "hold": "18.52 h"}, {"when": "10-26 14:00", "outcome": "timeout", "entry": "79630.6", "stop": "78834.3", "target": "81223.2", "netR": "+0.32 R", "hold": "24.04 h"}, {"when": "10-25 12:00", "outcome": "stop", "entry": "80502.8", "stop": "79697.8", "target": "82112.9", "netR": "-1.06 R", "hold": "13.88 h"}, {"when": "10-24 12:00", "outcome": "stop", "entry": "80541.9", "stop": "79736.5", "target": "82152.7", "netR": "-1.06 R", "hold": "3.42 h"}, {"when": "10-23 12:00", "outcome": "stop", "entry": "81633.6", "stop": "80817.3", "target": "83266.3", "netR": "-1.06 R", "hold": "11.10 h"}, {"when": "10-22 12:00", "outcome": "stop", "entry": "81747.5", "stop": "80930.0", "target": "83382.4", "netR": "-1.06 R", "hold": "5.10 h"}, {"when": "10-21 12:00", "outcome": "stop", "entry": "83551.3", "stop": "82715.8", "target": "85222.3", "netR": "-1.06 R", "hold": "14.54 h"}, {"when": "10-20 12:00", "outcome": "tp", "entry": "81494.1", "stop": "80679.2", "target": "83124.0", "netR": "+1.94 R", "hold": "2.42 h"}, {"when": "10-19 10:00", "outcome": "stop", "entry": "82663.1", "stop": "81836.5", "target": "84316.4", "netR": "-1.06 R", "hold": "4.08 h"}, {"when": "10-18 10:00", "outcome": "stop", "entry": "82193.0", "stop": "81371.1", "target": "83836.9", "netR": "-1.06 R", "hold": "3.57 h"}, {"when": "10-17 08:00", "outcome": "stop", "entry": "81686.9", "stop": "80870.0", "target": "83320.6", "netR": "-1.06 R", "hold": "13.69 h"}, {"when": "10-16 06:00", "outcome": "stop", "entry": "82093.8", "stop": "81272.9", "target": "83735.7", "netR": "-1.06 R", "hold": "10.07 h"}, {"when": "10-15 03:00", "outcome": "stop", "entry": "81100.1", "stop": "80289.1", "target": "82722.1", "netR": "-1.06 R", "hold": "10.49 h"}, {"when": "10-14 03:00", "outcome": "stop", "entry": "83670.4", "stop": "82833.7", "target": "85343.8", "netR": "-1.06 R", "hold": "9.53 h"}, {"when": "10-13 03:00", "outcome": "timeout", "entry": "82870.5", "stop": "82041.8", "target": "84527.9", "netR": "+0.83 R", "hold": "24.07 h"}, {"when": "10-11 17:00", "outcome": "stop", "entry": "83756.8", "stop": "82919.2", "target": "85431.9", "netR": "-1.06 R", "hold": "19.78 h"}, {"when": "10-10 16:00", "outcome": "timeout", "entry": "82992.8", "stop": "82162.9", "target": "84652.7", "netR": "+0.87 R", "hold": "24.07 h"}, {"when": "10-09 16:00", "outcome": "timeout", "entry": "82919.9", "stop": "82090.7", "target": "84578.3", "netR": "+0.05 R", "hold": "24.05 h"}, {"when": "10-08 16:00", "outcome": "tp", "entry": "81017.5", "stop": "80207.3", "target": "82637.9", "netR": "+1.94 R", "hold": "16.33 h"}, {"when": "10-07 16:00", "outcome": "stop", "entry": "83540.0", "stop": "82704.6", "target": "85210.8", "netR": "-1.06 R", "hold": "11.45 h"}, {"when": "10-06 03:00", "outcome": "stop", "entry": "85513.8", "stop": "84658.7", "target": "87224.1", "netR": "-1.06 R", "hold": "23.08 h"}, {"when": "10-05 03:00", "outcome": "stop", "entry": "86459.7", "stop": "85595.1", "target": "88188.9", "netR": "-1.06 R", "hold": "1.79 h"}, {"when": "10-04 03:00", "outcome": "tp", "entry": "84765.0", "stop": "83917.4", "target": "86460.3", "netR": "+1.94 R", "hold": "19.35 h"}, {"when": "10-03 03:00", "outcome": "timeout", "entry": "84498.1", "stop": "83653.1", "target": "86188.1", "netR": "+0.26 R", "hold": "24.02 h"}, {"when": "10-02 03:00", "outcome": "tp", "entry": "85255.1", "stop": "84402.6", "target": "86960.2", "netR": "+1.94 R", "hold": "9.75 h"}, {"when": "09-30 21:00", "outcome": "timeout", "entry": "83725.9", "stop": "82888.6", "target": "85400.4", "netR": "+0.97 R", "hold": "24.05 h"}, {"when": "09-29 21:00", "outcome": "tp", "entry": "83509.6", "stop": "82674.5", "target": "85179.8", "netR": "+1.94 R", "hold": "16.04 h"}, {"when": "09-28 21:00", "outcome": "stop", "entry": "83624.9", "stop": "82788.6", "target": "85297.4", "netR": "-1.06 R", "hold": "4.45 h"}, {"when": "09-27 21:00", "outcome": "stop", "entry": "84538.1", "stop": "83692.7", "target": "86228.9", "netR": "-1.06 R", "hold": "4.89 h"}, {"when": "09-26 18:00", "outcome": "timeout", "entry": "84069.9", "stop": "83229.2", "target": "85751.3", "netR": "+0.48 R", "hold": "24.22 h"}, {"when": "09-25 18:00", "outcome": "timeout", "entry": "83934.9", "stop": "83095.6", "target": "85613.6", "netR": "+0.12 R", "hold": "24.20 h"}, {"when": "09-24 18:00", "outcome": "stop", "entry": "84053.3", "stop": "83212.8", "target": "85734.4", "netR": "-1.06 R", "hold": "20.33 h"}, {"when": "09-23 17:00", "outcome": "stop", "entry": "83830.2", "stop": "82991.9", "target": "85506.8", "netR": "-1.06 R", "hold": "16.71 h"}, {"when": "09-22 17:00", "outcome": "stop", "entry": "86406.1", "stop": "85542.0", "target": "88134.2", "netR": "-1.06 R", "hold": "18.48 h"}, {"when": "09-21 17:00", "outcome": "stop", "entry": "85975.3", "stop": "85115.6", "target": "87694.8", "netR": "-1.06 R", "hold": "12.65 h"}, {"when": "09-20 17:00", "outcome": "tp", "entry": "81167.7", "stop": "80356.0", "target": "82791.1", "netR": "+1.94 R", "hold": "16.26 h"}];
-  GojiBTC.mount(GojiBTC.TradeTape({
-    rows: ROWS.slice(0, 12),
-    basis: "净盈亏按 R（1R = 止损距 1%），已扣来回费 0.06%",
-    asof: "数据截至 2026-12-19 17:00 UTC",
-    source: "joint_state_obs"
-  }), document.getElementById("tape"));
-  GojiBTC.mount(GojiBTC.TradeTape({ rows: ROWS.slice(12) }),
-                document.getElementById("tape-all"));
+  // ── 运行时取数 ────────────────────────────────────────────────
+  // 这一页原来由 build.py 把数据烤进 HTML，所以它**每次要手工重跑才同步**，
+  // 而研究台是每小时自动更新的 ⇒ 两边的 n 会一直差开（实测 83 对 85）。
+  // 一个从库里生成的静态页和一个每小时更新的 feed 并排放着，不一致是设计
+  // 不是 bug，所以现在两边读同一份 feed/strategies.json。
+  var FEED = window.GOJI_FEED_BASE || "../feed/";
+  var SCHEMA_MAJOR = 1;                       // 契约第①条：主版本号变 = 破坏性改动
+  var MIN = "\u2212";                         // 站上别处都用 U+2212，不用 ASCII 连字符
+  function $(id) { return document.getElementById(id); }
+  function set(id, txt) { var e = $(id); if (e) e.textContent = txt; }
+
+  // 格式化是展示层的事，而算数不是。而这里有两处确实在算，所以把界划清楚：
+  //   允许：两个操作数**就印在同一句话里**的算术（不亏 37.6% − 保本 42.7% ⇒ 差
+  //        −5.1pp），以及对**设计常数**的定义式（100/(设计盈亏比+1) 恒等于那个
+  //        33.3%）。这两种错不了假 —— 读者看得见输入，而输入本身是原样的。
+  //   不许：输入看不见的推导。典型是「用百分比 × n 反推分子」：
+  //        37.6% × 85 = 31.96，取整给 32，而真计数可能是 31。
+  //        **一个靠反推出来的分子，比没有分子更糟**，所以它宁可显示「—」。
+  function num(v, d) {
+    if (v == null || isNaN(v)) return "—";
+    return Number(v).toFixed(d == null ? 2 : d).replace("-", MIN);
+  }
+  function sgn(v, d) {
+    if (v == null || isNaN(v)) return "—";
+    var t = Number(v).toFixed(d == null ? 2 : d);
+    return (Number(v) > 0 ? "+" : "").concat(t).replace("-", MIN);
+  }
+  function pc(v, d) { return v == null || isNaN(v) ? "—" : num(v, d == null ? 1 : d) + "%"; }
+  function day(iso) { return iso ? String(iso).replace("T", " ").replace("Z", " UTC") : "—"; }
+
+  var ARM = { tp: "到目标", stop: "止损", timeout: "到期平仓" };
+
+  function render(d) {
+    if (!d) { set("hd-asof", "读不到数据文件"); return; }
+    var mj = /^(\d+)\./.exec(String(d.schema_version || ""));
+    if (!mj || +mj[1] !== SCHEMA_MAJOR) {
+      // 不渲染一半：主版本变意味着字段改名、删字段或单位变。
+      set("hd-asof", "数据格式已更新（" + (d.schema_version || "?") +
+          "），这一版页面认得 " + SCHEMA_MAJOR + ".x");
+      return;
+    }
+    var p = d.primary || {};
+    var g = p.geometry || {};
+    var f = p.freshness || {};
+    var basis = "联合状态 " + (g.side || "") + "・止损" + (g.stop_pct == null ? "—" : g.stop_pct) +
+                "%・目标" + (g.stop_pct == null || g.rr == null ? "—" : g.stop_pct * g.rr) +
+                "%・时限" + (g.hold_hours == null ? "—" : g.hold_hours) +
+                "h・费来回" + (g.fee_pct_round_trip == null ? "—" : g.fee_pct_round_trip) + "%";
+    var asof = "数据截至 " + day(f.as_of || p.last_trade);
+
+    set("hd-asof", day(f.as_of || p.last_trade));
+    set("hd-n", p.n == null ? "—" : String(p.n));
+    set("hd-r", p.r_total == null ? "—" : sgn(p.r_total, 2) + " R");
+
+    set("st-n", p.n == null ? "—" : String(p.n));
+    set("st-side", g.side ? g.side + "（" + (p.n == null ? "—" : p.n + "/" + p.n) + "）" : "—");
+    set("st-wr", pc(p.not_loss_rate_pct));
+    // 分子由生产方给；**没给就不反推**（百分比 × n 再取整会和真计数悄悄分叉）
+    set("st-wrn", p.not_loss_n == null || p.n == null ? "—" : p.not_loss_n + " / " + p.n);
+    set("st-r", p.r_total == null ? "—" : sgn(p.r_total, 2) + " R");
+    var e = $("st-r");
+    if (e) { e.className = "gb-figure-lg" + (p.r_total < 0 ? " gb-down" : p.r_total > 0 ? " gb-up" : ""); }
+    set("st-rpt", p.r_per_trade == null ? "—" : "每笔 " + sgn(p.r_per_trade, 4) + " R");
+    set("st-hold", p.hold_median_h == null ? "—" : num(p.hold_median_h, 2) + " h");
+    set("st-holdcap", g.hold_hours == null ? "—" : "时限 " + g.hold_hours + " h");
+    set("rr-inline", p.rr_actual == null ? "—" : num(p.rr_actual, 2));
+
+    var gap = (p.not_loss_rate_pct == null || p.breakeven_win_rate_pct == null)
+      ? null : p.not_loss_rate_pct - p.breakeven_win_rate_pct;
+    var read = $("st-read");
+    if (read) {
+      read.innerHTML = "不亏 <b>" + pc(p.not_loss_rate_pct) + "</b>（" +
+        (p.not_loss_n == null || p.n == null ? "—" : p.not_loss_n + "/" + p.n) +
+        "） · <b>实际</b>盈亏比 <b>" + num(p.rr_actual, 2) +
+        "</b> · 按它算保本要 <b>" + pc(p.breakeven_win_rate_pct) +
+        "</b> ⇒ 差 <b>" + (gap == null ? "—" : sgn(gap, 1) + "pp") + "</b>。<br>" +
+        "<b>这三个数要一起读</b>：单看不亏比例会以为接近保本，而设计盈亏比 " +
+        (g.rr == null ? "—" : num(g.rr, 1)) + " 对应的 " +
+        (g.rr == null ? "—" : num(100 / (g.rr + 1), 1) + "%") +
+        " 不是这条线的保本线——到期平仓那一臂几乎不付钱，把实际盈亏比拉到了 " +
+        num(p.rr_actual, 2) + "。";
+    }
+
+    var arms = $("arms");
+    if (arms) {
+      arms.innerHTML = (p.exits || []).map(function (x) {
+        return '<div class="gb-tc__stat"><div class="gb-label">' + (ARM[x.outcome] || x.outcome) +
+          '</div><div class="gb-figure">' + (x.n == null ? "—" : x.n) + " 笔 · " + pc(x.share_pct) +
+          '</div><div class="gb-caption">均值 ' + sgn(x.r_mean, 4) + " R · 合计 " + sgn(x.r_total, 2) +
+          " R · 中位持仓 " + (x.hold_median_h == null ? "—" : num(x.hold_median_h, 2) + " h") +
+          "</div></div>";
+      }).join("");
+    }
+
+    // 逐笔与示例图：生产方还没给这两块时，**说出来**，不要留一片空白
+    var tr = p.trades, ch = p.charts;
+    if (!tr || !tr.length) {
+      ["tape", "tape-all"].forEach(function (id) {
+        var e = $(id); if (e) e.innerHTML = '<p class="gb-caption">待接数据源：逐笔记录还没进这份 feed。</p>';
+      });
+      set("more-n", "—"); set("all-n", "—");
+    } else {
+      var rows = tr.slice().reverse().map(function (t) {
+        return { when: new Date(t.ts * 1000).toISOString().slice(5, 16).replace("T", " "),
+                 outcome: t.outcome, entry: num(t.entry, 1), stop: num(t.stop, 1),
+                 target: num(t.target, 1), netR: sgn(t.net_r, 2) + " R",
+                 hold: (t.hold_h == null ? "—" : num(t.hold_h, 2) + " h") };
+      });
+      GojiBTC.mount(GojiBTC.TradeTape({
+        rows: rows.slice(0, 12),
+        basis: "净盈亏按 R（1R = 止损距 " + (g.stop_pct == null ? "—" : g.stop_pct) +
+               "%），已扣来回费 " + (g.fee_pct_round_trip == null ? "—" : g.fee_pct_round_trip) + "%",
+        asof: asof, source: p.source || ""
+      }), $("tape"));
+      GojiBTC.mount(GojiBTC.TradeTape({ rows: rows.slice(12) }), $("tape-all"));
+      set("more-n", String(Math.max(0, rows.length - 12)));
+      set("all-n", String(rows.length));
+      // 这两个数来自两处（p.n 是合计，rows 是逐笔），分叉时**页面上是沉默的**
+      //（表格不会说自己少了两行）。生产侧该有一道 len(trades)==n 的判据，
+      // 而在它到位之前这里自己说一句 —— 两道都在才算闭环。
+      if (p.n != null && rows.length !== p.n) {
+        var w = $("tape");
+        if (w) w.insertAdjacentHTML("afterbegin",
+          '<p class="gb-caption gb-warn">合计写着 ' + p.n + ' 笔，而逐笔只有 ' +
+          rows.length + ' 条 —— 这两个数来自同一份文件的两处，对不上就是上游口径有问题，' +
+          '别拿任何一个当准。</p>');
+      }
+    }
+
+    var CAP = { latest: "最近一笔", tp: "到目标", timeout: "到期平仓" };
+    var SLOT = { latest: "c-latest", tp: "c-tp", timeout: "c-timeout" };
+    if (!ch || !ch.length) {
+      Object.keys(SLOT).forEach(function (k) {
+        var e = $(SLOT[k]); if (e) e.innerHTML = '<p class="gb-caption">待接数据源：示例图的 K 线还没进这份 feed。</p>';
+      });
+    } else {
+      ch.forEach(function (c) {
+        var slot = $(SLOT[c.key] || "");
+        if (!slot || !c.trade) return;
+        var t = c.trade;
+        GojiBTC.mount(GojiBTC.TradeChart({
+          bars: c.bars || [],
+          trade: { ts: t.ts, entry: t.entry, stop: t.stop, target: t.target,
+                   outcome: t.outcome, netR: t.net_r, resolvedAt: t.resolved_at, side: t.side },
+          caption: (CAP[c.key] || c.key) + "。灰底是持仓窗口，三条水平线靠线型区分" +
+                   "（点=入场、短虚=止损、长虚=目标）。",
+          basis: basis, asof: asof, source: p.source || ""
+        }), slot);
+      });
+    }
+  }
+
+  function load() {
+    fetch(FEED + "strategies.json", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(render, function () { render(null); });
+  }
+  load();
+  setInterval(load, 5 * 60 * 1000);
 </script>
 </body>
 </html>
