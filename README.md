@@ -50,6 +50,7 @@ trades/index.html   ← 实盘轨迹（build.py 产出）
 build.py            ← 实盘轨迹生成器，只用标准库
 ds/                 ← 实盘轨迹的组件源码
 docs/DATA_SPEC.md   ← 数据文件约定
+docs/DEPLOY.md      ← 给部署方：部署清单、cron、部署后要核的四条
 deploy.sh           ← 部署脚本，配置读 deploy.env
 ```
 
