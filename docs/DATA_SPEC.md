@@ -21,7 +21,8 @@
 JSON 拉进 web root：
 
 ```
-交易系统（东京）──每小时 push──▶ 公开数据仓库 ──curl──▶ 服务器 feed/ ──▶ 页面
+交易系统（东京）──每小时 push──▶ fegolee/fegolee-btc-site-data（公开）
+                                      ──curl──▶ 服务器 feed/ ──▶ 页面
 ```
 
 **数据同步和代码部署是两件事，别合成一步**：代码部署（`deploy.sh`）要人工
