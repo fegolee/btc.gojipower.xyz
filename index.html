@@ -316,8 +316,11 @@ const dtag=b=>{if(!b)return tag('need','待接数据源');const f=fr(b);
   if(!f)return tag('real','真实数据'+(b.as_of?' · '+day(b.as_of):''));
   const st=stale(f);
   return tag(st?'wait':'real',(st?'已超容忍 · ':'真实数据 · ')+day(f.as_of))};
+// **「生成」不是「更新」**：generated_at 只说文件什么时候做出来的。一个每小时
+// 准时生成的文件，下面完全可以挂着一份 22 小时旧的数据。数据有多新看各块
+// 自己的 as_of 与 freshness（下面那些标签和过期横幅就是干这个的）。
 const ago=t=>{const m=Math.max(0,Math.round((Date.now()-new Date(t))/60000));
-  return m<60?m+' 分钟前更新':m<1440?Math.round(m/60)+' 小时前更新':Math.round(m/1440)+' 天前更新'};
+  return m<60?m+' 分钟前生成':m<1440?Math.round(m/60)+' 小时前生成':Math.round(m/1440)+' 天前生成'};
 const MIN='\u2212';                       // 站上别处都用 U+2212，混着 ASCII 连字符会很难看
 const num=(v,d=2)=>v==null?'—':Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-',MIN);
 const pct=(v,d=1)=>v==null?'—':(v>0?'+':'')+Number(v).toFixed(d).replace('-',MIN)+'%';
@@ -362,12 +365,16 @@ function market(m){
   $('nowX').textContent=`${on.join('、')}。${d.of}/${d.of} 才算发火，而 ${d.of}/${d.of} 在 9.3 年里只出现过 4 段。`;
   // 读数：生产方只导布尔。curve 能从宏观表推，其余三个没有就只印名字——
   // **不编一个数**，也不把「没有读数」说成「读数是零」。
-  const rd=g.readings||{};
+  const rd=g.readings||{},ru=g.readings_units||{};
   if(rd.curve==null&&m.macro&&m.macro.curve_10y_3m_pp!=null)rd.curve=m.macro.curve_10y_3m_pp;
   $('crit').innerHTML=Object.keys(d.components).map(k=>{
-    const o=d.components[k],v=rd[k];
-    const t=(COMP[k]||k)+(v==null?'':`（${(v>0?'+':'')+Number(v).toFixed(2)}${k==='dxy_20d'||k==='stable_30d'?'%':''}）`);
-    return `<li class="${o?'on1':'off1'}"><b>${o?'✓':'·'}</b><span>${esc(t)}</span></li>`}).join('');
+    const o=d.components[k],v=rd[k],u=ru[k];
+    // 单位一律由生产方的 readings_units 决定，**不在这里写死哪个键带 %**：
+    // curve 与 rate3m_60d 是百分点，另外两个是百分比变化，混用会把
+    // 0.215 个百分点印成 0.215%。认不出来就只印数，不编一个单位。
+    const suf=!u?'':/百分点/.test(u)?' 个百分点':/%/.test(u)?'%':'';
+    const t=(COMP[k]||k)+(v==null?'':`（${((v>0?'+':'')+Number(v).toFixed(2)).replace('-',MIN)}${suf}）`);
+    return `<li class="${o?'on1':'off1'}" title="${esc(u||'')}"><b>${o?'✓':'·'}</b><span>${esc(t)}</span></li>`}).join('');
  }else{
   $('nowT').textContent='组合判据：不可判';
   $('nowX').textContent=(g&&g.missing?`缺数的分量：${g.missing.join('、')}。`:'')+'任一分量缺数时整天不判——把「不知道」读成「安全」是另一回事。';
