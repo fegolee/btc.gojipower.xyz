@@ -1,10 +1,10 @@
 {
-  "schema_version": "1.1.0",
-  "generated_at": "2026-12-20T15:56:58Z",
+  "schema_version": "1.2.0",
+  "generated_at": "2026-12-20T17:29:13Z",
   "baseline": {
     "mode": "now",
-    "epoch": 1797782212,
-    "iso": "2026-12-20T15:56:52Z",
+    "epoch": 1797787746,
+    "iso": "2026-12-20T17:29:06Z",
     "host_role": "authority",
     "note": "本机即写入方，年龄按当前时刻算"
   },
@@ -18,9 +18,10 @@
     "freshness": {
       "as_of": "2026-12-20T10:00:00Z",
       "as_of_epoch": 1797760800,
-      "age_hours": 5.95,
-      "tolerance_hours": 48.0,
+      "age_hours": 7.49,
       "is_stale": false,
+      "tolerance_hours": 48.0,
+      "baseline_mode": "now",
       "baseline": "now"
     },
     "first_trade": "2026-09-20T17:00:00Z",
@@ -70,44 +71,45 @@
     "label": "实测为正，闸门未开",
     "source": "资金费结算序列（8 小时一期）",
     "freshness": {
-      "as_of": "2026-12-20T08:00:00Z",
-      "as_of_epoch": 1797753600,
-      "age_hours": 7.95,
-      "tolerance_hours": 14.0,
+      "as_of": "2026-12-20T16:00:00Z",
+      "as_of_epoch": 1797782400,
+      "age_hours": 1.49,
       "is_stale": false,
+      "tolerance_hours": 14.0,
+      "baseline_mode": "now",
       "baseline": "now"
     },
     "unit": "%/年，**名义**口径",
     "windows": [
       {
         "window": "全历史",
-        "periods": 4349,
-        "cumulative_pct": 28.233,
-        "annualized_pct": 7.108
+        "periods": 4350,
+        "cumulative_pct": 28.231,
+        "annualized_pct": 7.106
       },
       {
         "window": "365 天",
         "periods": 1096,
-        "cumulative_pct": 3.49,
-        "annualized_pct": 3.487
+        "cumulative_pct": 3.487,
+        "annualized_pct": 3.484
       },
       {
         "window": "180 天",
         "periods": 541,
-        "cumulative_pct": 2.806,
-        "annualized_pct": 5.679
+        "cumulative_pct": 2.803,
+        "annualized_pct": 5.673
       },
       {
         "window": "90 天",
         "periods": 271,
-        "cumulative_pct": 1.18,
-        "annualized_pct": 4.769
+        "cumulative_pct": 1.169,
+        "annualized_pct": 4.723
       },
       {
         "window": "30 天",
         "periods": 91,
-        "cumulative_pct": 0.317,
-        "annualized_pct": 3.809
+        "cumulative_pct": 0.314,
+        "annualized_pct": 3.781
       }
     ],
     "note": "名义口径。每 1 元名义要约 1.655 元本金（现货与合约是两个独立钱包，现货腿不给永续腿做保证金），所以按**本金**口径要再除以 1.655。与杠杆无关的收益/回撤比两个口径相同。"

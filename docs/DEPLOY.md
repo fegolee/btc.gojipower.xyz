@@ -123,3 +123,28 @@ curl -I https://btc.gojipower.xyz/deploy.sh       # 必须 404
 ②要核的一条：**等过了下一个整点第 7 分钟**，再取一次 `feed/market.json`，
 `generated_at` 应当**往前走了**。一次取到 200 证明不了同步在跑——
 那可能只是①装上去的那份快照（本仓库为「管子通着和里面有东西是两件事」付过代价）。
+
+### 一个会被当成故障的正常状态
+
+数据源那一侧有**三段延迟**，而它们会叠：
+
+```
+交易系统每小时生成     ≤ 60 分
+中继每 15 分钟搬一次   ≤ 15 分
+raw 的 CDN 缓存        ≤  5 分   ← **这一段最容易被误读**
+                       最坏 ≈ 80 分钟
+```
+
+`raw.githubusercontent.com` 的响应头是 `cache-control: max-age=300`。
+所以**刚推上去就去 raw 核对会看到旧的，那不是推失败**。同步脚本本身不受影响
+（它每小时才跑一次，而且「比已装的旧就不装」这道闸门在这种情况下只是空转），
+**但人工排查时会在这里白花一轮**。要当场看源头就绕开 CDN 走 API：
+
+```bash
+curl -s -H 'Accept: application/vnd.github.raw' \
+  https://api.github.com/repos/fegolee/fegolee-btc-site-data/contents/market.json \
+  | python3 -c 'import json,sys;print(json.load(sys.stdin)["generated_at"])'
+```
+
+**而「这一份多久前生成」和「各块数据自己多旧」是两回事**，页面上也是分开显示的
+（顶部说生成时刻，每块的标签说那块数据的年龄）。上面这 80 分钟说的只有前者。

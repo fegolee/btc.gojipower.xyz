@@ -320,11 +320,25 @@ const fr=b=>(b&&b.freshness)||null;
 // 那是「这一份由只读副本生成」的状态（东京跑不了时会出现），而它的症状是
 // **所有块一起变红**——站上按 as_of 绝对时刻算，所以过期标记是对的，
 // 而「全红」会被读成「线停了」。**「这一份旧了」和「线停了」必须分得开。**
-// **`baseline` 在文件顶层**，是个对象 {mode, epoch, iso, host_role}；
-// 而各块 `freshness.baseline` 只是个字符串标签（"now"）—— 两个同名不同义，
-// 读错一个这条分支永远走不到，而它在真数据上本来就走不到、看不出来。
-const snapOf=d=>{const bl=d&&d.baseline;
-  return (bl&&typeof bl==='object'&&bl.mode==='snapshot')?bl:null};
+// 这个模式有**两个**来源，而它们各答一半，所以两边都读：
+//   各块 freshness.baseline_mode  生产方 1.2.0 新加的不撞名字段（检测认它）
+//     （旧名 freshness.baseline 是**字符串**标签，已标废弃；而文件顶层那个
+//      同名的 baseline 是**对象** —— 同名不同义，我第一版就读错了那一个）
+//   文件顶层 baseline            {mode, epoch, iso, host_role}
+//     契约第④条要的「数据截至 …」只有它有 iso，baseline_mode 单独答不了
+// 任一处说 snapshot 就算，**宁可多报一次也不漏**：漏报是「把一份旧快照
+// 说成实时数据」，多报只是多一句解释。
+const snapOf=d=>{
+  if(!d||typeof d!=='object')return null;
+  let hit=false;
+  (function walk(o,dep){ if(hit||dep>4||!o||typeof o!=='object')return;
+    const f=o.freshness;
+    if(f&&typeof f==='object'&&(f.baseline_mode||f.baseline)==='snapshot'){hit=true;return}
+    for(const v of Object.values(o))if(v&&typeof v==='object')walk(v,dep+1);
+  })(d,0);
+  const bl=d.baseline, top=bl&&typeof bl==='object'&&bl.mode==='snapshot';
+  if(!hit&&!top)return null;
+  return (bl&&typeof bl==='object')?bl:{mode:'snapshot',host_role:'replica',iso:null}};
 // 生产方的 is_stale 是**生成那一刻**算的，会冻住：同步一停，各块就一直挂着
 // 「真实数据」慢慢变旧，而只有顶部那一行会老。as_of_epoch 与 tolerance_hours
 // 都在数据里，此刻算得出来——所以按现在算，字段不全才退回那个布尔。

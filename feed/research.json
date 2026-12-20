@@ -1,10 +1,10 @@
 {
-  "schema_version": "1.1.0",
-  "generated_at": "2026-12-20T15:56:58Z",
+  "schema_version": "1.2.0",
+  "generated_at": "2026-12-20T17:29:13Z",
   "baseline": {
     "mode": "now",
-    "epoch": 1797782212,
-    "iso": "2026-12-20T15:56:52Z",
+    "epoch": 1797787746,
+    "iso": "2026-12-20T17:29:06Z",
     "host_role": "authority",
     "note": "本机即写入方，年龄按当前时刻算"
   },
@@ -12,13 +12,14 @@
     {
       "key": "flow_1m",
       "group": "orderflow",
-      "rows": 2087192,
+      "rows": 2087561,
       "freshness": {
-        "as_of": "2026-12-20T10:31:00Z",
-        "as_of_epoch": 1797762660,
-        "age_hours": 5.43,
-        "tolerance_hours": 8,
+        "as_of": "2026-12-20T16:40:00Z",
+        "as_of_epoch": 1797784800,
+        "age_hours": 0.82,
         "is_stale": false,
+        "tolerance_hours": 8.0,
+        "baseline_mode": "now",
         "baseline": "now"
       },
       "cadence": "1m｜REST 推到此刻，在 refresh 里（节流 6h）",
@@ -27,13 +28,14 @@
     {
       "key": "metrics_5m",
       "group": "orderflow",
-      "rows": 417303,
+      "rows": 417377,
       "freshness": {
-        "as_of": "2026-12-20T10:30:00Z",
-        "as_of_epoch": 1797762600,
-        "age_hours": 5.45,
-        "tolerance_hours": 8,
+        "as_of": "2026-12-20T16:40:00Z",
+        "as_of_epoch": 1797784800,
+        "age_hours": 0.82,
         "is_stale": false,
+        "tolerance_hours": 8.0,
+        "baseline_mode": "now",
         "baseline": "now"
       },
       "cadence": "5m｜同上",
@@ -42,13 +44,14 @@
     {
       "key": "funding",
       "group": "orderflow",
-      "rows": 4349,
+      "rows": 4350,
       "freshness": {
-        "as_of": "2026-12-20T08:00:00Z",
-        "as_of_epoch": 1797753600,
-        "age_hours": 7.95,
-        "tolerance_hours": 14,
+        "as_of": "2026-12-20T16:00:00Z",
+        "as_of_epoch": 1797782400,
+        "age_hours": 1.49,
         "is_stale": false,
+        "tolerance_hours": 14.0,
+        "baseline_mode": "now",
         "baseline": "now"
       },
       "cadence": "8h 结算 + 节流 6h｜REST",
@@ -57,13 +60,14 @@
     {
       "key": "dvol_1h",
       "group": "orderflow",
-      "rows": 35537,
+      "rows": 35543,
       "freshness": {
-        "as_of": "2026-12-20T10:00:00Z",
-        "as_of_epoch": 1797760800,
-        "age_hours": 5.95,
-        "tolerance_hours": 9,
+        "as_of": "2026-12-20T16:00:00Z",
+        "as_of_epoch": 1797782400,
+        "age_hours": 1.49,
         "is_stale": false,
+        "tolerance_hours": 9.0,
+        "baseline_mode": "now",
         "baseline": "now"
       },
       "cadence": "1h + 节流 6h｜Deribit REST",
@@ -76,9 +80,10 @@
       "freshness": {
         "as_of": "2026-12-19T23:00:00Z",
         "as_of_epoch": 1797721200,
-        "age_hours": 16.95,
-        "tolerance_hours": 48,
+        "age_hours": 18.48,
         "is_stale": false,
+        "tolerance_hours": 48.0,
+        "baseline_mode": "now",
         "baseline": "now"
       },
       "cadence": "日归档，只到昨天｜每轮最多补 1 天",
@@ -87,13 +92,14 @@
     {
       "key": "option_skew",
       "group": "orderflow",
-      "rows": 9682,
+      "rows": 9688,
       "freshness": {
-        "as_of": "2026-12-20T15:45:00Z",
-        "as_of_epoch": 1797781500,
-        "age_hours": 0.2,
-        "tolerance_hours": 2,
+        "as_of": "2026-12-20T17:15:00Z",
+        "as_of_epoch": 1797786900,
+        "age_hours": 0.23,
         "is_stale": false,
+        "tolerance_hours": 2.0,
+        "baseline_mode": "now",
         "baseline": "now"
       },
       "cadence": "15m 采集",
@@ -102,13 +108,14 @@
     {
       "key": "market_watch",
       "group": "orderflow",
-      "rows": 8418,
+      "rows": 8424,
       "freshness": {
-        "as_of": "2026-12-20T15:45:00Z",
-        "as_of_epoch": 1797781500,
-        "age_hours": 0.2,
-        "tolerance_hours": 2,
+        "as_of": "2026-12-20T17:15:00Z",
+        "as_of_epoch": 1797786900,
+        "age_hours": 0.23,
         "is_stale": false,
+        "tolerance_hours": 2.0,
+        "baseline_mode": "now",
         "baseline": "now"
       },
       "cadence": "15m｜盯盘快照，含两侧 CVD 与溢价",
@@ -121,9 +128,10 @@
       "freshness": {
         "as_of": "2026-12-18T14:30:00Z",
         "as_of_epoch": 1797604200,
-        "age_hours": 49.45,
-        "tolerance_hours": 132.0,
+        "age_hours": 50.98,
         "is_stale": false,
+        "tolerance_hours": 132.0,
+        "baseline_mode": "now",
         "baseline": "now"
       },
       "cadence": "美元指数/黄金/美债/标普（Yahoo，交易日）",
@@ -136,9 +144,10 @@
       "freshness": {
         "as_of": "2026-12-18T00:00:00Z",
         "as_of_epoch": 1797552000,
-        "age_hours": 63.95,
-        "tolerance_hours": 132.0,
+        "age_hours": 65.48,
         "is_stale": false,
+        "tolerance_hours": 132.0,
+        "baseline_mode": "now",
         "baseline": "now"
       },
       "cadence": "现货 ETF 申赎（CoinGlass，交易日）",
@@ -151,9 +160,10 @@
       "freshness": {
         "as_of": "2026-12-19T00:00:00Z",
         "as_of_epoch": 1797638400,
-        "age_hours": 39.95,
-        "tolerance_hours": 72.0,
+        "age_hours": 41.48,
         "is_stale": false,
+        "tolerance_hours": 72.0,
+        "baseline_mode": "now",
         "baseline": "now"
       },
       "cadence": "稳定币市值（CoinGlass，24/7）",
@@ -166,9 +176,10 @@
       "freshness": {
         "as_of": "2026-12-20T02:00:00Z",
         "as_of_epoch": 1797732000,
-        "age_hours": 13.95,
-        "tolerance_hours": 72.0,
+        "age_hours": 15.48,
         "is_stale": false,
+        "tolerance_hours": 72.0,
+        "baseline_mode": "now",
         "baseline": "now"
       },
       "cadence": "交易所 BTC 余额（CoinGlass，24/7）",
@@ -177,6 +188,42 @@
   ],
   "data_layers_note": "`fresh` 是「这张表在容忍内」。容忍各不相同（一把尺子量不了四张表），所以别拿一个阈值重算；`is_stale=null` = 取不到，**不是**「新鲜」。",
   "research_log": [
+    {
+      "date": "2026-12-21",
+      "line": "契约 1.2.0：补上生成侧的单调闸门，给 baseline 解同名，更正一句说过头的话"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "展示站数据：2026-12-20T17:12:07Z"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "公开镜像通了：换一台机器推，不用给新仓库装钥匙"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "时刻格式钉死：一个「恰好成立」的性质，不写进约定就是一颗雷"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "修容差：一道 fail-closed 闸门的容差设在四舍五入的界上，会把线停掉"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "算术闸门：七道闸门都看不见「管子通着、里面流的是错的」"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "展示站数据：2026-12-20T16:12:08Z"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "freshness 的键集合从「恰好齐全」变成一条守着的保证"
+    },
+    {
+      "date": "2026-12-20",
+      "line": "展示站数据：2026-12-20T15:56:58Z"
+    },
     {
       "date": "2026-12-20",
       "line": "展示站数据接上公开镜像；顺带堵两个我自己的缺口"
@@ -300,46 +347,10 @@
     {
       "date": "2026-12-20",
       "line": "Readouts snapshot 2026-12-20"
-    },
-    {
-      "date": "2026-12-20",
-      "line": "Readouts snapshot 2026-12-20"
-    },
-    {
-      "date": "2026-12-20",
-      "line": "Readouts snapshot 2026-12-20"
-    },
-    {
-      "date": "2026-12-20",
-      "line": "共用 checkout：从扫走那一侧补一条——「一条命令里做完」救不了提交的人"
-    },
-    {
-      "date": "2026-12-20",
-      "line": "Readouts snapshot 2026-12-20"
-    },
-    {
-      "date": "2026-12-20",
-      "line": "共用 checkout：暂存就等于交给下一个提交的人"
-    },
-    {
-      "date": "2026-12-20",
-      "line": "carry 容量：卡住它的不是深度，是持有期——而我预期的瓶颈排在最后一位"
-    },
-    {
-      "date": "2026-12-20",
-      "line": "CLAUDE.md：「拿胜率换盈亏比」两头落空，以及单调的梯子不花 α"
-    },
-    {
-      "date": "2026-12-20",
-      "line": "警告公告做空：加几何与配资两问都关掉，而关它们的是算术不是判断"
-    },
-    {
-      "date": "2026-12-19",
-      "line": "Readouts snapshot 2026-12-19"
     }
   ],
-  "research_log_dropped": 1,
-  "research_log_merges": 5,
+  "research_log_dropped": 0,
+  "research_log_merges": 7,
   "research_log_note": "`dropped` = 过脱敏闸门被拦下的行数（有东西不该出去）；`merges` = 合并提交标题（不是研究内容）。**两个数不许相加**——混成一个，`dropped` 就不再等于「几行里有东西不该出去」。",
   "q29": {
     "id": "Q29",
