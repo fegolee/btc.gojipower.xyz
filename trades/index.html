@@ -444,6 +444,10 @@ footer{color:var(--ink-faint);font-size:12px;line-height:18px;
       下面是这条线<b>真实下过的每一笔</b>。数据截至 <span id="hd-asof">—</span>。</p>
     <p class="gb-caption gb-warn">这条线前向 <span id="hd-n">—</span> 笔、合计 <span id="hd-r">—</span>，
       <b>没有通过任何裁决门槛</b>。这一页只陈列事实，不给结论，更不是交易建议。</p>
+      <p class="gb-caption gb-warn"><b>以下为研究记录，非经独立核对的成交凭证。</b>
+        这些数字由我们自己的系统记下并裁决，没有第三方对账单、交易所导出或链上凭据佐证。
+        所以它们回答的是「这条规则按它被执行的样子走出了什么」，
+        不是「这些单子确实在交易所成交过」——<b>这两件事在这一页上分不开。</b></p>
   </header>
 
   <section class="sec">
@@ -1071,6 +1075,14 @@ footer{color:var(--ink-faint);font-size:12px;line-height:18px;
   var FEED = window.GOJI_FEED_BASE || "../feed/";
   var SCHEMA_MAJOR = 1;                       // 契约第①条：主版本号变 = 破坏性改动
   var MIN = "\u2212";                         // 站上别处都用 U+2212，不用 ASCII 连字符
+  // 外部字段按纯文本渲染。这一页此前没有转义，靠的是「这些值都是数字」——
+  // **而那是个会变的前提**。逐笔那几处的回退是字面量（|| "未裁"），不会把原值放出去；
+  // 只有出场分布那一处回退到 x.outcome 本身、而且进的是 innerHTML。
+  var esc = function (v) {
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
   function $(id) { return document.getElementById(id); }
   function set(id, txt) { var e = $(id); if (e) e.textContent = txt; }
 
@@ -1153,7 +1165,7 @@ footer{color:var(--ink-faint);font-size:12px;line-height:18px;
     var arms = $("arms");
     if (arms) {
       arms.innerHTML = (p.exits || []).map(function (x) {
-        return '<div class="gb-tc__stat"><div class="gb-label">' + (ARM[x.outcome] || x.outcome) +
+        return '<div class="gb-tc__stat"><div class="gb-label">' + esc(ARM[x.outcome] || x.outcome) +
           '</div><div class="gb-figure">' + (x.n == null ? "—" : x.n) + " 笔 · " + pc(x.share_pct) +
           '</div><div class="gb-caption">均值 ' + sgn(x.r_mean, 4) + " R · 合计 " + sgn(x.r_total, 2) +
           " R · 中位持仓 " + (x.hold_median_h == null ? "—" : num(x.hold_median_h, 2) + " h") +
@@ -1210,7 +1222,7 @@ footer{color:var(--ink-faint);font-size:12px;line-height:18px;
       if (p.n != null && rows.length !== p.n) {
         var w = $("tape");
         if (w) w.insertAdjacentHTML("afterbegin",
-          '<p class="gb-caption gb-warn">合计写着 ' + p.n + ' 笔，而逐笔只有 ' +
+          '<p class="gb-caption gb-warn">合计写着 ' + esc(p.n) + ' 笔，而逐笔只有 ' +
           rows.length + ' 条 —— 这两个数来自同一份文件的两处，对不上就是上游口径有问题，' +
           '别拿任何一个当准。</p>');
       }

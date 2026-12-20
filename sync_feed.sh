@@ -134,10 +134,181 @@ if problems:
     for p in problems: print("   · " + p, file=sys.stderr)
     sys.exit(1)
 
-# 三份的 generated_at 不一致不算失败——生产方是一次写三份，所以正常情况下相同；
-# 真不同只说明上游那一轮分了两次写，而**按 SHA 取已经保证它们来自同一批**。
+# ── 严格校验：类型 / 范围 / 枚举取值 ───────────────────────────────
+#
+# **刻意不做「拒绝未知键」**：契约第②条规定次版本号就是用来加字段的
+# （生产方 1.0.1 → 1.1.0 → 1.3.0 → 1.4.0 全是这么加的），拒绝未知键
+# 等于把每一次兼容升级都判成故障 —— 那是一道会天天误报的闸门，
+# 而天天误报的闸门没人看。所以查的是：**枚举字段的允许取值**、
+# 数值的类型与范围、必需字段在不在。
+#
+# 范围取「物理上不可能」那一档，不取「看着不对」那一档：
+# 一个手挑的「合理区间」迟早会在某天正常行情上报一次，然后就没人看了；
+# 而 0 ≤ 百分比 ≤ 100、盈亏比 > 0、笔数是非负整数这些是恒真的。
+NUM = (int, float)
+def is_num(v):  return isinstance(v, NUM) and not isinstance(v, bool)
+def is_int(v):  return isinstance(v, int) and not isinstance(v, bool)
+
+NOW = time.time()
+def chk_fresh(where, f):
+    """每个 freshness 块：as_of_epoch 必须是像样的 epoch，tolerance_hours 必须 > 0。
+    页面按 as_of_epoch + tolerance_hours 自己算过期（不读冻住的 is_stale），
+    所以这两个字段坏掉 = 过期判断静默失效。"""
+    if not isinstance(f, dict): return [f"{where}.freshness 不是对象"]
+    out = []
+    ae = f.get("as_of_epoch")
+    if not is_int(ae):
+        out.append(f"{where}.freshness.as_of_epoch 不是整数（{ae!r}）")
+    elif not (1_600_000_000 < ae < NOW + 86400):
+        # 下界 2020-09，上界「明天」——未来的时刻会让它永远「新鲜」
+        out.append(f"{where}.freshness.as_of_epoch 不像个时刻（{ae}）")
+    th = f.get("tolerance_hours")
+    if not is_num(th) or th <= 0 or th > 24 * 90:
+        out.append(f"{where}.freshness.tolerance_hours 不是正的小时数（{th!r}）")
+    if "as_of" in f and epoch(f["as_of"]) is None:
+        out.append(f"{where}.freshness.as_of 不是认得出的 ISO 时刻（{f['as_of']!r}）")
+    return out
+
+def walk_fresh(o, path=""):
+    """和页面同构的递归：层级和数组都要走进去。
+    **数量也要印出来** —— 只查违例的话，一个退化成只走 7 个块的遍历
+    会和「16 个全过」印出同一句话（覆盖数只在失败时才露面，等于它从不作证）。"""
+    out, cnt = [], 0
+    if isinstance(o, list):
+        for i, v in enumerate(o):
+            a, b = walk_fresh(v, f"{path}[{i}]"); out += a; cnt += b
+        return out, cnt
+    if isinstance(o, dict):
+        if isinstance(o.get("freshness"), dict) or "freshness" in o:
+            nm = o.get("name") or o.get("key") or path or "(顶层)"
+            out += chk_fresh(nm, o.get("freshness")); cnt += 1
+        for k, v in o.items():
+            if k == "freshness": continue
+            a, b = walk_fresh(v, f"{path}.{k}" if path else k); out += a; cnt += b
+        return out, cnt
+    return out, 0
+
+OUTCOMES = {"tp", "stop", "timeout", "open", "tp1", "tp2", None}
+SIDES = {"long", "short"}
+
+def chk_strategies(d):
+    out = []
+    p_ = d.get("primary")
+    if not isinstance(p_, dict): return ["primary 不是对象"]
+    for k, lo, hi in [("n", 0, 10**6), ("not_loss_rate_pct", 0, 100),
+                      ("breakeven_win_rate_pct", 0, 100), ("rr_actual", 0, 10**4),
+                      ("rr_design", 0, 10**4), ("hold_median_h", 0, 10**5)]:
+        v = p_.get(k)
+        if v is None: continue
+        if not is_num(v): out.append(f"primary.{k} 不是数（{v!r}）"); continue
+        if not (lo <= v <= hi): out.append(f"primary.{k} 出界（{v}，要 {lo}~{hi}）")
+    if p_.get("n") is not None and not is_int(p_["n"]):
+        out.append(f"primary.n 不是整数（{p_['n']!r}）")
+    for k in ("r_per_trade", "r_total"):
+        if p_.get(k) is not None and not is_num(p_[k]):
+            out.append(f"primary.{k} 不是数（{p_[k]!r}）")
+    for i, t in enumerate(p_.get("trades") or []):
+        if not isinstance(t, dict): out.append(f"trades[{i}] 不是对象"); continue
+        if not is_int(t.get("ts_epoch")):
+            out.append(f"trades[{i}].ts_epoch 不是整数（{t.get('ts_epoch')!r}）")
+        if t.get("side") not in SIDES:
+            out.append(f"trades[{i}].side 不在许可取值里（{t.get('side')!r}）")
+        if t.get("outcome") not in OUTCOMES:
+            out.append(f"trades[{i}].outcome 不在许可取值里（{t.get('outcome')!r}）")
+        for k in ("entry", "stop", "target", "net_r"):
+            if t.get(k) is not None and not is_num(t[k]):
+                out.append(f"trades[{i}].{k} 不是数（{t[k]!r}）")
+    ex = p_.get("exits")
+    if ex is not None:
+        if not isinstance(ex, list): out.append("primary.exits 不是数组")
+        else:
+            tot = 0
+            for i, x in enumerate(ex):
+                if not isinstance(x, dict): out.append(f"exits[{i}] 不是对象"); continue
+                if x.get("outcome") not in OUTCOMES:
+                    out.append(f"exits[{i}].outcome 不在许可取值里（{x.get('outcome')!r}）")
+                if x.get("n") is not None:
+                    if not is_int(x["n"]): out.append(f"exits[{i}].n 不是整数（{x['n']!r}）")
+                    else: tot += x["n"]
+            # 分臂笔数合计 ≤ n（未结的那些不在任何一臂里），**不是 == n**。
+            # 真数据实测 85 笔里分臂合计 85，而「正好相等」是个会变的性质：
+            # 只要有一笔还开着，== 就会把一份好数据拦下来。
+            if is_int(p_.get("n")) and tot and tot > p_["n"]:
+                out.append(f"exits 的笔数合计 {tot} 大于 primary.n {p_['n']}")
+    return out
+
+def chk_market(d):
+    out = []
+    o = d.get("orderflow")
+    if o is None: return out
+    if not isinstance(o, dict): return ["orderflow 不是对象"]
+    fu = o.get("funding") or {}
+    for k, lim in [("annualized_pct", 10**4), ("change_24h_pp", 10**4),
+                   ("rate_pct_8h", 100)]:
+        v = fu.get(k)
+        if v is not None and (not is_num(v) or abs(v) > lim):
+            out.append(f"orderflow.funding.{k} 不是像样的数（{v!r}）")
+    oi = o.get("open_interest") or {}
+    for k in ("btc", "usd_notional"):
+        v = oi.get(k)
+        if v is not None and (not is_num(v) or v < 0):
+            out.append(f"orderflow.open_interest.{k} 不是非负数（{v!r}）")
+    # btc × 价 ≈ usd_notional 这条恒等式由生产方那边查（它有价）；
+    # 这里只拦「单位写错一个数量级」那种：BTC 持仓量不可能大于总供给。
+    if is_num(oi.get("btc")) and oi["btc"] > 21_000_000:
+        out.append(f"orderflow.open_interest.btc 大于 BTC 总供给（{oi['btc']}）")
+    dp = o.get("depth") or {}
+    for k in ("bid_usd", "ask_usd"):
+        v = dp.get(k)
+        if v is not None and (not is_num(v) or v < 0):
+            out.append(f"orderflow.depth.{k} 不是非负数（{v!r}）")
+    return out
+
+def chk_research(d):
+    out = []
+    ls = d.get("data_layers")
+    if ls is None: return out
+    if not isinstance(ls, list): return ["data_layers 不是数组"]
+    for i, l in enumerate(ls):
+        if not isinstance(l, dict): out.append(f"data_layers[{i}] 不是对象"); continue
+        # 字段名是 key（我第一版照记忆写了 name，于是新校验把真数据全拦了——
+        # **照记忆写校验，它测的是我的记忆，不是契约**）。
+        idk = l.get("key") if l.get("key") is not None else l.get("name")
+        if not isinstance(idk, str) or not idk.strip():
+            out.append(f"data_layers[{i}] 没有可读的 key（{l.get('key')!r}）")
+        if l.get("rows") is not None and not is_int(l["rows"]):
+            out.append(f"data_layers[{i}].rows 不是整数（{l['rows']!r}）")
+    return out
+
+CHECKERS = {"market.json": chk_market, "strategies.json": chk_strategies,
+            "research.json": chk_research}
+
+strict, nfresh = [], 0
+for f in files:
+    d = json.loads((pathlib.Path(stage) / f).read_text(encoding="utf-8"))
+    a, b = walk_fresh(d); strict += [f"{f}: {x}" for x in a]; nfresh += b
+    fn = CHECKERS.get(f)
+    if fn: strict += [f"{f}: {x}" for x in fn(d)]
+
+if strict:
+    print("   严格校验没过：", file=sys.stderr)
+    for x in strict: print("   · " + x, file=sys.stderr)
+    sys.exit(1)
+
+# ── 混批：三份的 generated_at 必须相同 ───────────────────────────────
+#
+# 原来这里只打一句「提示」然后放行，理由写的是「按 SHA 取已经保证来自同一批」。
+# **那句话是对的，而它答的不是这个问题**：同一个提交里的三份文件，生产方
+# 仍然可能是分两次写进去的。页面要跨文件一起读（比如拿 strategies 的 n
+# 配 market 的时刻），所以「同一个提交」保证不了「同一代数据」。
+# → 不同就整批不装，保留上一批。
 if len(set(gens.values())) > 1:
-    print("   · 提示：三份的 generated_at 不完全相同 " + repr(gens), file=sys.stderr)
+    print("   · 这三份不是同一批数据（generated_at 不同）：", file=sys.stderr)
+    for f, g in gens.items(): print(f"       {f}  {g}", file=sys.stderr)
+    print("   · 整批不装，保留上一批，等下一个提交。", file=sys.stderr)
+    sys.exit(1)
+
+print(f"   校验：freshness {nfresh} 块、三份同批（{list(gens.values())[0]}）", file=sys.stderr)
 PY
 then
   echo "$(ts) ✗ ${SHA:0:7} 有文件没过闸门，**整批不装**（上一批原样保留）" >&2

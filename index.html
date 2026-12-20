@@ -181,6 +181,9 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <p class="ey"><s>//</s> BTC 永续合约 · 前瞻研究记录</p>
   <h1 id="h1">还没有策略过线。</h1>
   <p class="lead">这里公开 GojiPower 的 BTC 合约研究：每个策略的前瞻样本、离门槛还差多少、宏观读数、本周日程和行业监测。门槛事先定好，只算前瞻记录。没过线就不卖任何东西。</p>
+  <p class="lead" style="font-size:15px;color:var(--mut);margin-top:-6px">
+  下面这些笔数与结局是<b>研究记录</b>，不是经独立核对的成交凭证：由我们自己的系统记下并裁决，
+  没有第三方对账单或交易所导出佐证。逐笔见<a href="trades/">实盘轨迹</a>。</p>
   <div class="kpis" id="kpis"></div>
  </div>
  <div class="chart">
@@ -275,6 +278,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
  <hr class="rule">
  <p class="lead">页面本身不写死数字。每块内容读一个数据文件，每个文件由自己的来源按自己的频率重写。过了有效期没有更新，页面顶部会提示数据已过期。</p>
  <table class="stack feeds"><thead><tr><th>内容</th><th>文件</th><th>谁来更新</th><th>频率</th><th>最新数据</th></tr></thead><tbody id="feeds"></tbody></table>
+ <p class="note" id="feedsNote"></p>
  <p class="note" id="edNote"></p>
 </section>
 
@@ -305,13 +309,17 @@ const FEED=(window.GOJI_FEED_BASE||'feed/'), DATA='data/';
 // 次版本号只加字段，必须放行——生产方 1.0.1 → 1.1.0 就是这么加的 readings。
 // 这里不渲染一半的办法是把那份当成读不到（各块本来就会显示「待接数据源」），
 // 外加一条说明——**沉默地少几个字段是最坏的那种失败**。
-const SCHEMA_MAJOR=1, BADVER=[];
+// FAILED 记**哪个文件没取到**。原来 get() 失败只返回 null，而 null 一路传下去
+// 只让那几块显示「待接数据源」—— 于是「三份里缺一份」在顶栏上**完全看不见**：
+// 另两份让 gens 非空，顶栏就走正常路径，而缺掉那一份里的 11 个块
+// **连带它们的容忍一起从判断里消失了**。缺的东西不会让任何判据变红。
+const SCHEMA_MAJOR=1, BADVER=[], FAILED=[];
 const major=v=>{const m=/^(\d+)\./.exec(String(v||''));return m?+m[1]:null};
 const get=(b,f)=>fetch(b+f,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()})
   .then(d=>{if(b!==FEED)return d;const mj=major(d&&d.schema_version);
             if(mj===SCHEMA_MAJOR)return d;
             BADVER.push(f+' '+(d&&d.schema_version||'?'));return null})
-  .catch(()=>null);
+  .catch(()=>{if(b===FEED)FAILED.push(f);return null});
 
 const day=s=>s?String(s).slice(0,10):null;
 // 新鲜度一律读生产方自己算的 freshness：容忍各块不同，这里不另设阈值
@@ -391,39 +399,67 @@ function edition(mk,st,rs,cs,mo){
  $('feeds').innerHTML=feeds.map(([n,f,p,c,b])=>`<tr><td><b>${esc(n)}</b></td><td class="n"><code>${esc(f)}</code></td><td>${esc(p)}</td><td class="n">${esc(c)}</td><td>${dtag(b)}</td></tr>`).join('');
 
  const gens=[mk,st,rs].filter(Boolean).map(x=>x.generated_at).filter(Boolean);
- // **每一轮都从「不亮」重新判一次**。原来三处都是 add、一处 remove 都没有，
- // 于是横幅一旦亮起就永不熄：取数失败过一次、或某一块旧过一次，之后数据
- // 恢复新鲜它照样挂着——**一个永远为真的提示等于没有提示**。
- //
- // 而文字也要一起重置，这一条是验收时抓出来的：只清 class 不清文字的话，
- // 下一次因为**别的原因**亮起（比如三个文件一个都读不到）时，横幅会显示
- // **上一次过期留下的那句话**——「这些块已超出它自己的容忍：option_skew」
- // ——而那一刻我们连文件都读不到、根本不知道 option_skew 怎么样。
- // **一句过期的文字坐在「当前事实」那个位置上，比没有文字糟得多。**
- // 所以每一条打开它的路径都必须自己写一句，而关掉它时回到中性那句。
+
+ // 顶栏那条提示**累积**，不互相覆盖。第一版是每条路径各自 textContent=，
+ // 而过期块那一段排在最后 ⇒ 它会把「research.json 没取到」整句盖掉，
+ // 于是同时发生两件事时只看得见后发生的那一件。
+ // （而「只清 class 不清文字」是上一轮的那个 bug：横幅一旦亮起就永不熄，
+ //  而且下次因别的原因亮起时显示的是上一次留下的那句话——
+ //  **一句过期的文字坐在「当前事实」那个位置上**。所以每轮从「不亮」重判，
+ //  文字也一起重置。）
+ const notes=[];
+ const say=()=>{const e=$('stale');
+   if(notes.length){e.classList.add('on');e.textContent=notes.join('　|　')}
+   else{e.classList.remove('on');e.textContent='数据已过期，下面显示的是最近一版，等下一次更新'}};
  $('stale').classList.remove('on');
- $('stale').textContent='数据已过期，下面显示的是最近一版，等下一次更新';
- if(BADVER.length){$('upd').innerHTML='<i></i>数据格式已更新';$('stale').classList.add('on');
-   $('stale').textContent='数据格式升了主版本（'+BADVER.join('、')+'），这一版页面认不得——'
-     +'相关各块按「待接数据源」显示，等页面跟上。';
+
+ if(BADVER.length){
+   notes.push('数据格式升了主版本（'+BADVER.join('、')+'），这一版页面认不得，相关各块按「待接数据源」显示。');
+   say();
+   $('upd').innerHTML='<i></i>数据格式已更新';
    $('edNote').textContent='交易系统的数据格式升了主版本（'+BADVER.join('、')
      +'），这一版页面认得的是 '+SCHEMA_MAJOR+'.x。主版本变意味着字段改名、删字段或单位变，'
      +'所以这里不拿旧的读法去渲染它——下面相关各块按「待接数据源」显示，等页面跟上。';return}
- if(!gens.length){$('upd').innerHTML='<i></i>数据读取失败';$('stale').classList.add('on');
-   $('stale').textContent='读不到交易系统的那三个数据文件——所以现在**无法判断**各块新旧，'
-     .replace(/\*\*/g,'')+'下面显示的是最近一次能读到的内容或占位。';
+
+ if(!gens.length){
+   notes.push('读不到交易系统的那三个数据文件，所以这一轮无法判断各块新旧（不是「它们是新的」）。');
+   say();
+   $('upd').innerHTML='<i></i>数据读取失败';
    $('edNote').textContent='读不到交易系统的数据文件。下面各块显示的是最近一次能读到的内容或占位。';return}
- $('upd').innerHTML='<i></i>'+esc(ago(gens.sort().slice(-1)[0]));
- // 判据换成「全库递归」，并**点名是哪几块**——只说「数据已过期」会让人
- // 去翻八个折叠区找那一块，而其余十五块是好的。
+
+ // 缺一份（而不是三份全缺）：顶栏必须点名。否则另两份让 gens 非空、顶栏走正常路径，
+ // 而缺掉那一份里的块**连带它们的容忍一起从判断里消失**——缺的东西不会让任何判据变红。
+ if(FAILED.length)notes.push('这一轮没取到：'+FAILED.join('、')
+   +'。'+(FAILED.length>1?'它们':'它')+'里面那些块的新鲜度这一轮无法判断（不是「新的」），'
+   +'相关各块显示的是最近一次能读到的内容或占位。');
+
+ // 混批：三份由生产方一次写出，所以生成时刻正常相同。不同 ⇒ 这一轮取到的三份
+ // **跨了两代**（页面分三次请求，而同步可能正好在中间换了文件）。
+ // 这种情况下任何「跨文件一起读」的数都不可信，所以宁可说出来。
+ const gset=Array.from(new Set(gens));
+ if(gset.length>1)notes.push('这三个文件不是同一批（生成时刻 '+gset.join(' / ')
+   +'）：跨文件一起读的数这一轮不可信，等下一次更新。');
+
+ $('upd').innerHTML='<i></i>'+esc(ago(gens.slice().sort().slice(-1)[0]));
+
+ // 判据是「全库递归」，并**点名是哪几块**——只说「数据已过期」会让人去翻八个
+ // 折叠区找那一块，而其余十五块是好的。
+ // **分母常驻印在数据源那一节**（见 feedsNote）：覆盖数只在失败时才露面，
+ // 等于它从不作证——万一这段递归哪天退化成只收 7 个块，而过期的偏偏是另外
+ // 9 个里的一块，页面会一个字都不说。
  const fresh=[].concat(allFresh(mk),allFresh(st),allFresh(rs));
  const bad=fresh.filter(x=>stale(x.f));
- if(bad.length){
-   $('stale').classList.add('on');
-   $('stale').textContent='这些块已超出它自己的容忍：'+bad.map(x=>x.name).join('、')
-     +'（共 '+fresh.length+' 块里的 '+bad.length+' 块）。其余各块是新的；'
-     +'下面显示的是这几块最近一版，等下一次更新。';
- }
+ if(bad.length)notes.push('这些块已超出它自己的容忍：'+bad.map(x=>esc(x.name)).join('、')
+   +'（共 '+fresh.length+' 块里的 '+bad.length+' 块）。其余各块是新的。');
+ say();
+ const fn=$('feedsNote');
+ // 这一句**不许写死「11 层」**：取不到 research.json 时真实覆盖是 5，而那句括号
+ // 会在旁边声称有 11 层——**一句话坐在「当前事实」那个位置上而内容是别的时候的**，
+ // 和横幅那个 bug 同形。所以括号里的内容由当期数算出来。
+ if(fn){const nL=(rs&&rs.data_layers&&rs.data_layers.length)||0;
+   fn.textContent='新鲜度判据这一轮覆盖 '+fresh.length+' 个块：其中研究分层 '+nL+' 层'
+     +(nL?'（各有各的容忍）':'（这一轮没读到）')+'，其余来自市场与策略两份（含嵌在订单流里的盘口深度）。'
+     +'三份齐全时这个数是 16；齐全而变小，就是遍历漏了东西。';}
  const snaps=[mk,st,rs].map(snapOf).filter(Boolean);
  const snapLine=snaps.length?('**这一份数据由只读副本生成，不是权威机**（`host_role: '
    +esc(snaps[0].host_role||'replica')+'`），数据截至 '+esc(snaps[0].iso||'未知')
@@ -464,7 +500,7 @@ function market(m){
     return `<li class="${o?'on1':'off1'}" title="${esc(u||'')}"><b>${o?'✓':'·'}</b><span>${esc(t)}</span></li>`}).join('');
  }else{
   $('nowT').textContent='组合判据：不可判';
-  $('nowX').textContent=(g&&g.missing?`缺数的分量：${g.missing.join('、')}。`:'')+'任一分量缺数时整天不判——把「不知道」读成「安全」是另一回事。';
+  $('nowX').textContent=(g&&g.missing?`缺数的分量：${esc(g.missing.join('、'))}。`:'')+'任一分量缺数时整天不判——把「不知道」读成「安全」是另一回事。';
   $('crit').innerHTML='<li class="off1"><b>·</b><span>这一轮不可判</span></li>';
  }
 
@@ -482,8 +518,8 @@ function market(m){
  const o=m.orderflow;
  $('flow').innerHTML=!o?'<div class="empty">订单流还没接到这个页面。</div>':[
   ['资金费率',o.funding?pct(o.funding.rate_pct_per_8h,4)+' / 8h':'—',o.funding?`年化 ${pct(o.funding.annualized_pct)}；24h 变化 ${pct(o.funding.change_24h_pp,3)}`:''],
-  ['持仓量',o.open_interest?num(o.open_interest.btc,0)+' BTC':'—',o.open_interest?`名义 $${(o.open_interest.usd_notional/1e9).toFixed(2)}B；24h ${pct(o.open_interest.change_24h_pct)}；${o.open_interest.scope||''}`:''],
-  ['盘口深度',o.depth?`买 $${(o.depth.bid_usd/1e6).toFixed(1)}M / 卖 $${(o.depth.ask_usd/1e6).toFixed(1)}M`:'—',o.depth?`${o.depth.interval} 粒度，±${o.depth.range_pct}%，${(o.depth.exchanges||[]).length} 家现货`:''],
+  ['持仓量',o.open_interest?num(o.open_interest.btc,0)+' BTC':'—',o.open_interest?`名义 $${(o.open_interest.usd_notional/1e9).toFixed(2)}B；24h ${pct(o.open_interest.change_24h_pct)}；${esc(o.open_interest.scope||'')}`:''],
+  ['盘口深度',o.depth?`买 $${(o.depth.bid_usd/1e6).toFixed(1)}M / 卖 $${(o.depth.ask_usd/1e6).toFixed(1)}M`:'—',o.depth?`${esc(o.depth.interval)} 粒度，±${esc(o.depth.range_pct)}%，${(o.depth.exchanges||[]).length} 家现货`:''],
   ['现价与基差',o.price_usd?'$'+num(o.price_usd,0):'—',o.basis_pct==null?'':`基差 ${pct(o.basis_pct,4)}；状态 ${esc(o.regime||'')}`]
  ].map(x=>`<div class="card"><p class="q">${esc(x[0])}</p><p class="big">${esc(x[1])}</p><p class="note" style="margin:0">${esc(x[2])}</p></div>`).join('');
 }
@@ -525,11 +561,11 @@ function strategies(s){
    bar(`保本胜率（实测盈亏比 ${p.rr_actual}）`,p.breakeven_win_rate_pct,60,'var(--mut)',p.breakeven_win_rate_pct+'%'),
    bar(`保本胜率（设计盈亏比 ${p.rr_design}）`,100/(p.rr_design+1),60,'var(--line2)',(100/(p.rr_design+1)).toFixed(1)+'%')
  ].join('');
- $('heroN').innerHTML=md(`数据截至 ${day(fr(p)?fr(p).as_of:p.last_trade)}。`+(p.note||''));
+ $('heroN').innerHTML=md(`数据截至 ${esc(day(fr(p)?fr(p).as_of:p.last_trade))}。`+(p.note||''));
  $('strat').innerHTML=(s.lines||[]).map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${tag(LINE_TAG(r.label||''),r.label||'')}</td><td class="n">${esc(r.sample)}</td><td>${esc(r.headline||'—')}</td><td>${esc(r.verdict)}</td></tr>`).join('');
  $('exT').textContent=`${p.name}：出场分布（n = ${p.n}）`;
  const col={tp:'var(--ok)',stop:'var(--hot)',timeout:'var(--am)'},nm={tp:'打到目标',stop:'触发止损',timeout:'到期平仓'};
- $('exitBars').innerHTML=(p.exits||[]).map(e=>bar(`${nm[e.outcome]||e.outcome} ${e.n} 笔，合计 ${e.r_total}R`,e.share_pct,100,col[e.outcome]||'var(--mut)',e.share_pct+'%')).join('');
+ $('exitBars').innerHTML=(p.exits||[]).map(e=>bar(`${esc(nm[e.outcome]||e.outcome)} ${e.n} 笔，合计 ${e.r_total}R`,e.share_pct,100,col[e.outcome]||'var(--mut)',e.share_pct+'%')).join('');
  const gm=p.geometry||{};
  $('rules').textContent=[gm.side,gm.stop_pct!=null?`止损 −${gm.stop_pct}%、目标 +${(gm.stop_pct*gm.rr).toFixed(0)}%`:null,
    gm.hold_hours?`时限 ${gm.hold_hours} 小时`:null,gm.fee_pct_round_trip!=null?`来回费 ${gm.fee_pct_round_trip}%`:null].filter(Boolean).join('；')+'。';
@@ -562,8 +598,8 @@ function research(r){
  $('log').innerHTML=lg.map(x=>`<div class="step"><div class="d">${esc(x.date)}</div><div>${esc(x.line)}</div></div>`).join('')||'<div class="empty">还没有研究日志。</div>';
  const q=r.q29;
  $('q29').innerHTML=!q?'<div class="empty">还没有预注册场景的时间表。</div>':
-  [['场景',`${q.id}　${q.name}`],['状态',q.status+(q.progress_note?'　—　'+q.progress_note:'')],
-   ['预计出裁决',`${q.eta_month}　（算于 ${q.eta_computed_at}${q.eta_is_live?'' : '，不是每小时重算的'}）`],
+  [['场景',`${esc(q.id)}　${esc(q.name)}`],['状态',q.status+(q.progress_note?'　—　'+q.progress_note:'')],
+   ['预计出裁决',`${esc(q.eta_month)}　（算于 ${esc(q.eta_computed_at)}${q.eta_is_live?'' : '，不是每小时重算的'}）`],
    ['为什么要连「算于」一起看',q.eta_staleness_note||''],['这个日期的前提',q.eta_caveat||''],
    ['效应大小',q.effect_size==null?(q.effect_size_note||'不导出'):String(q.effect_size)]]
   .map(([d,t])=>`<div class="step"><div class="d">${esc(d)}</div><div>${md(t)}</div></div>`).join('');
@@ -580,7 +616,7 @@ $('princ').innerHTML=[['门槛先定','六个条件在看结果之前就写死�
 const tabs=['today','consensus','strategies','research','monitor','bar','data'];
 const show=()=>{const h=location.hash.slice(1);const k=tabs.includes(h)?h:'today';tabs.forEach(t=>$('t-'+t).classList.toggle('on',t===k));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+k))};
 addEventListener('hashchange',show);show();
-const load=()=>(BADVER.length=0,Promise.all([get(FEED,'market.json'),get(FEED,'strategies.json'),get(FEED,'research.json'),
+const load=()=>(BADVER.length=0,FAILED.length=0,Promise.all([get(FEED,'market.json'),get(FEED,'strategies.json'),get(FEED,'research.json'),
                             get(DATA,'consensus.json'),get(DATA,'monitor.json')])
  .then(([mk,st,rs,cs,mo])=>{market(mk);strategies(st);research(rs);consensus(cs);monitor(mo);edition(mk,st,rs,cs,mo)}));
 load();setInterval(load,5*60*1000);
