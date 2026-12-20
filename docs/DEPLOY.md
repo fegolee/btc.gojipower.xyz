@@ -34,14 +34,22 @@ curl -I  https://btc.gojipower.xyz/trades/              # 200
 curl -I  https://btc.gojipower.xyz/fonts/ibm-plex-sans-var.woff2   # 200
 ```
 
-这四个路径目前**线上全是 404**（只有 `/` 在服务），所以它们是这次部署的判据。
-页面打开后顶部应显示「N 分钟前更新」，而不是「数据读取失败」。
+页面打开后顶部应显示「N 分钟前生成」，而不是「数据读取失败」。
+
+> **这四条在 2026-12-20 首次部署时全是 404，那一次它们是判据；现在全是 200。**
+> 所以**它们已经不再是判据**——一个「上线之前是 404」的检查，上线之后恒为真，
+> 而恒为真的检查会把它所在那一列的信号一起作废。这一次要核的是别的东西，
+> 见下面「这一次剩下什么」。
 
 ---
 
 ## 二、数据同步（cron，每小时）
 
 交易系统（东京）每小时把三个 JSON 推到一个**只放数据的公开仓库**；服务器拉过来：
+
+`sync_feed.sh` **不经 `deploy.sh`**（见上面那条理由），所以它要自己放到服务器上，
+**而且不要放进 web root**——放进去它就能被 `https://…/sync_feed.sh` 取走。
+放在部署用户自己的目录或 `/opt/` 下、`chmod +x` 即可；它只需要写 `<web root>/feed/`。
 
 ```
 7 * * * * /path/to/sync_feed.sh >>/var/log/btc-feed.log 2>&1
@@ -80,3 +88,38 @@ BTC_FEATURES_DB=<库路径> python3 build.py
 ```
 
 这件事**不归部署方**，列在这里只是说明两个数字为什么会差一笔。
+
+---
+
+## 五、这一次剩下什么（2026-12-21，算于本次提交）
+
+首次部署已经完成，站在服务。源头那一侧也通了——公开数据仓库每小时在更新
+（东京生成 → Mac mini 每 15 分钟搬运 → 公开仓库）。剩两步：
+
+```
+① 部署 site-v2 当前 SHA        线上是首次部署那一版，不含此后四个修正
+② 装上面那条 cron              线上 feed 仍是部署时那份快照
+```
+
+**次序建议先 ① 后 ②**，理由不是安全而是可读性：①里有一条修正专门管
+「数据旧了要如实说」，先装 cron 的话页面会拿到新数据、而仍不会诚实报旧。
+（两个次序都不会坏：生产方 1.0.1 → 1.1.0 是**次版本**号变更，只加字段。）
+
+①要核的四条（替换掉上面那四个已经恒真的）：
+
+```bash
+# 页面是不是新那一版——比 sha256，不比眼睛
+curl -s https://btc.gojipower.xyz/ | shasum -a 256
+# 和本地 `shasum -a 256 index.html` 对上
+
+curl -s https://btc.gojipower.xyz/feed/market.json \
+  | python3 -c 'import json,sys;d=json.load(sys.stdin);print(d["schema_version"],d["generated_at"])'
+# 期望 1.1.0 和一个当天的时刻
+
+curl -I https://btc.gojipower.xyz/sync_feed.sh    # **必须 404**——它不该在 web root 里
+curl -I https://btc.gojipower.xyz/deploy.sh       # 必须 404
+```
+
+②要核的一条：**等过了下一个整点第 7 分钟**，再取一次 `feed/market.json`，
+`generated_at` 应当**往前走了**。一次取到 200 证明不了同步在跑——
+那可能只是①装上去的那份快照（本仓库为「管子通着和里面有东西是两件事」付过代价）。
