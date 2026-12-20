@@ -1061,8 +1061,11 @@ footer{color:var(--ink-faint);font-size:12px;line-height:18px;
 <script>
   GojiBTC.mount(GojiBTC.ResearchBadge({}), document.getElementById("badge"));
   // ── 运行时取数 ────────────────────────────────────────────────
-  // 这一页原来由 build.py 把数据烤进 HTML，所以它**每次要手工重跑才同步**，
-  // 而研究台是每小时自动更新的 ⇒ 两边的 n 会一直差开（实测 83 对 85）。
+  // 这一页原来由 build.py 把数据烤进 HTML。83 对 85 那个差**不是「忘了重跑」**
+  // ——实测两边读的是两个库：这台 Mac mini 是只读副本（快照落后 19 小时，n=83），
+  // 而 feed 在权威机上生成（n=85）。**两个数各自都是对的。**
+  // 所以改成跟 feed 的理由是「只留一个数据源」，不是「记得重跑」
+  // ——前者说别有第二条路，后者说要勤快一点，而只有前者能根治。
   // 一个从库里生成的静态页和一个每小时更新的 feed 并排放着，不一致是设计
   // 不是 bug，所以现在两边读同一份 feed/strategies.json。
   var FEED = window.GOJI_FEED_BASE || "../feed/";
@@ -1075,9 +1078,13 @@ footer{color:var(--ink-faint);font-size:12px;line-height:18px;
   //   允许：两个操作数**就印在同一句话里**的算术（不亏 37.6% − 保本 42.7% ⇒ 差
   //        −5.1pp），以及对**设计常数**的定义式（100/(设计盈亏比+1) 恒等于那个
   //        33.3%）。这两种错不了假 —— 读者看得见输入，而输入本身是原样的。
-  //   不许：输入看不见的推导。典型是「用百分比 × n 反推分子」：
-  //        37.6% × 85 = 31.96，取整给 32，而真计数可能是 31。
-  //        **一个靠反推出来的分子，比没有分子更糟**，所以它宁可显示「—」。
+  //   不许：输入看不见的推导。典型是「用百分比 × n 反推分子」。
+  //        ⚠ 而这件事要说准，我第一版说过头了：百分比保留一位小数 ⇒ 反推误差
+  //        ≤ 0.05 × n / 100 = n/2000，**所以 n < 1000 时正确的四舍五入总是对的**
+  //        （37.6% × 85 = 31.96 → round 32，而 32 就是真值）。
+  //        真正会错的是 **floor / parseInt**：同一个 31.96 它给 31。
+  //        字段照要，理由不是「反推一定错」，是**没有派生永远优于一次正确的派生**
+  //        （而 n 过 1000 之后那个上界就破了）。没给就显示「—」。
   function num(v, d) {
     if (v == null || isNaN(v)) return "—";
     return Number(v).toFixed(d == null ? 2 : d).replace("-", MIN);
@@ -1154,8 +1161,25 @@ footer{color:var(--ink-faint);font-size:12px;line-height:18px;
       }).join("");
     }
 
-    // 逐笔与示例图：生产方还没给这两块时，**说出来**，不要留一片空白
+    // 逐笔与示例图：生产方还没给这两块时，**说出来**，不要留一片空白。
+    // 而「它给了、但形状和我以为的不一样」是另一种失败——1.3.0 落地时
+    // 真的发生过一次（`ts` 从 epoch 变成 ISO 字符串，`toISOString()` 抛
+    // RangeError）。后果不是报错，是**render 中途死掉、后面每一节一起空白**，
+    // 而控制台里那行错访客不会读。所以这两节各自包起来，坏了就在**那一节里**
+    // 说一句，别让它带走别的，也别让它安静。
     var tr = p.trades, ch = p.charts;
+    function guard(ids, label, fn) {
+      try { fn(); } catch (err) {
+        (ids || []).forEach(function (id) {
+          var e = $(id);
+          if (e) e.innerHTML = '<p class="gb-caption gb-warn">' + label +
+            '这一块渲染不出来：数据的形状和这一版页面认得的不一样。' +
+            '合计那几个数不受影响，而这一块先别当准。</p>';
+        });
+        if (window.console && console.error) console.error(label, err);
+      }
+    }
+    guard(["tape", "tape-all"], "逐笔记录：", function () {
     if (!tr || !tr.length) {
       ["tape", "tape-all"].forEach(function (id) {
         var e = $(id); if (e) e.innerHTML = '<p class="gb-caption">待接数据源：逐笔记录还没进这份 feed。</p>';
@@ -1163,7 +1187,10 @@ footer{color:var(--ink-faint);font-size:12px;line-height:18px;
       set("more-n", "—"); set("all-n", "—");
     } else {
       var rows = tr.slice().reverse().map(function (t) {
-        return { when: new Date(t.ts * 1000).toISOString().slice(5, 16).replace("T", " "),
+        // **`ts` 是 ISO 字符串，`ts_epoch` 才是整数**（契约 1.3.0 给了一对）。
+        // 拿 ISO 去乘 1000 得 NaN，`toISOString()` 当场抛 RangeError —— 而那一抛
+        // 会把它**后面**的每一节一起带走，页面上只剩一片空白、一个字都不说。
+        return { when: new Date(t.ts_epoch * 1000).toISOString().slice(5, 16).replace("T", " "),
                  outcome: t.outcome, entry: num(t.entry, 1), stop: num(t.stop, 1),
                  target: num(t.target, 1), netR: sgn(t.net_r, 2) + " R",
                  hold: (t.hold_h == null ? "—" : num(t.hold_h, 2) + " h") };
@@ -1188,9 +1215,11 @@ footer{color:var(--ink-faint);font-size:12px;line-height:18px;
           '别拿任何一个当准。</p>');
       }
     }
+    });
 
     var CAP = { latest: "最近一笔", tp: "到目标", timeout: "到期平仓" };
     var SLOT = { latest: "c-latest", tp: "c-tp", timeout: "c-timeout" };
+    guard(["c-latest", "c-tp", "c-timeout"], "示例图：", function () {
     if (!ch || !ch.length) {
       Object.keys(SLOT).forEach(function (k) {
         var e = $(SLOT[k]); if (e) e.innerHTML = '<p class="gb-caption">待接数据源：示例图的 K 线还没进这份 feed。</p>';
@@ -1202,14 +1231,17 @@ footer{color:var(--ink-faint);font-size:12px;line-height:18px;
         var t = c.trade;
         GojiBTC.mount(GojiBTC.TradeChart({
           bars: c.bars || [],
-          trade: { ts: t.ts, entry: t.entry, stop: t.stop, target: t.target,
-                   outcome: t.outcome, netR: t.net_r, resolvedAt: t.resolved_at, side: t.side },
+          // 组件要的是 epoch 秒（它用这两个数画持仓窗口那块灰底）
+          trade: { ts: t.ts_epoch, entry: t.entry, stop: t.stop, target: t.target,
+                   outcome: t.outcome, netR: t.net_r, resolvedAt: t.resolved_at_epoch,
+                   side: t.side },
           caption: (CAP[c.key] || c.key) + "。灰底是持仓窗口，三条水平线靠线型区分" +
                    "（点=入场、短虚=止损、长虚=目标）。",
           basis: basis, asof: asof, source: p.source || ""
         }), slot);
       });
     }
+    });
   }
 
   function load() {
