@@ -42,7 +42,8 @@ cp deploy.env.example deploy.env   # 填服务器、目录、密钥路径；depl
 
 ```
 index.html          ← 研究台
-feed/*.json         ← 交易系统每小时重写（权威机产）
+feed/*.json         ← 交易系统每小时重写（权威机产）；仓库里是快照，服务器上由 sync_feed.sh 覆盖
+sync_feed.sh        ← 在服务器上按小时同步 feed/（和 deploy.sh 分开：代码要核验，数据不要）
 data/*.json         ← 编辑内容：本周共识、行业监测
 fonts/              ← 自托管字体（latin 子集，OFL 1.1）
 trades/index.html   ← 实盘轨迹（build.py 产出）

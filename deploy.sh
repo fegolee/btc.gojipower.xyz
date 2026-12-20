@@ -16,13 +16,22 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 : "${DEPLOY_ROOT:?请设置 DEPLOY_ROOT（web root 目录），可写在 deploy.env}"
 : "${DEPLOY_KEY:?请设置 DEPLOY_KEY（ssh 私钥路径），可写在 deploy.env}"
 
-FILES=(index.html trades/index.html data/edition.json data/market.json data/consensus.json data/strategies.json data/research.json data/monitor.json)
+# 代码树。**feed/ 下那三个是快照**，首次部署让页面有东西可读；此后由
+# sync_feed.sh 每小时覆盖——数据同步和代码部署分开，因为代码要人工核验、数据不要。
+FILES=(index.html
+       trades/index.html
+       data/consensus.json data/monitor.json
+       feed/market.json feed/strategies.json feed/research.json
+       fonts/LICENSE.md
+       fonts/chakra-petch-600.woff2 fonts/chakra-petch-700.woff2
+       fonts/ibm-plex-mono-400.woff2 fonts/ibm-plex-mono-500.woff2
+       fonts/ibm-plex-sans-var.woff2)
 for f in "${FILES[@]}"; do
   [ -f "$HERE/$f" ] || { echo "缺少 $f" >&2; exit 1; }
 done
 
 SSH=(ssh -i "$DEPLOY_KEY" -o StrictHostKeyChecking=accept-new)
-"${SSH[@]}" "$DEPLOY_TARGET" "mkdir -p '$DEPLOY_ROOT/trades' '$DEPLOY_ROOT/data'"
+"${SSH[@]}" "$DEPLOY_TARGET" "mkdir -p '$DEPLOY_ROOT/trades' '$DEPLOY_ROOT/data' '$DEPLOY_ROOT/feed' '$DEPLOY_ROOT/fonts'"
 for f in "${FILES[@]}"; do
   d="$(dirname "$f")"; b="$(basename "$f")"
   echo "→ $f ($(wc -c < "$HERE/$f") 字节)"
