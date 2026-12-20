@@ -58,6 +58,17 @@ except Exception as e:
     sys.exit(f"解析不了：{e}")
 if not isinstance(d, dict) or "schema_version" not in d or "generated_at" not in d:
     sys.exit("不是这个契约（缺 schema_version 或 generated_at）")
+# 契约第①条：主版本号变 = 破坏性改动。**次版本号只加字段，必须放行**——
+# 生产方 1.0.1 → 1.1.0 就是这么加的 readings，挡住它等于把一次兼容的升级
+# 当成故障。而主版本变了就不装：装进去页面会拿旧读法渲染一半，
+# 而「少几个字段」在页面上是沉默的。升级页面之后改这里的 EXPECT_MAJOR。
+EXPECT_MAJOR = 1
+_m = re.match(r"^(\d+)\.", str(d["schema_version"]))
+if not _m:
+    sys.exit(f"schema_version 不是语义版本：{d['schema_version']!r}")
+if int(_m.group(1)) != EXPECT_MAJOR:
+    sys.exit(f"主版本号对不上（文件 {d['schema_version']}，这套页面认得 "
+             f"{EXPECT_MAJOR}.x）——先升级页面再放行")
 t_new = epoch(d["generated_at"])
 if t_new is None:
     sys.exit(f"generated_at 不是认得出的 ISO 时刻：{d['generated_at']!r}")

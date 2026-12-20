@@ -300,7 +300,18 @@ const bar=(label,val,max,color,txt,mark)=>`<div class="bar"><div class="t"><span
 // 两个来源：feed/ 由交易系统（权威机）每小时重写，data/ 是本仓库维护的编辑内容。
 // base 可被 window.GOJI_FEED_BASE 覆盖，所以「同源同步」和「跨域直取」两种接法都不用改代码。
 const FEED=(window.GOJI_FEED_BASE||'feed/'), DATA='data/';
-const get=(b,f)=>fetch(b+f,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>null);
+// 契约第①条点名要求的那一道：**主版本号变 = 破坏性改动**（字段改名、删字段、
+// 单位变），「对不上就显示『数据格式已更新』，而不是渲染一半」。
+// 次版本号只加字段，必须放行——生产方 1.0.1 → 1.1.0 就是这么加的 readings。
+// 这里不渲染一半的办法是把那份当成读不到（各块本来就会显示「待接数据源」），
+// 外加一条说明——**沉默地少几个字段是最坏的那种失败**。
+const SCHEMA_MAJOR=1, BADVER=[];
+const major=v=>{const m=/^(\d+)\./.exec(String(v||''));return m?+m[1]:null};
+const get=(b,f)=>fetch(b+f,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()})
+  .then(d=>{if(b!==FEED)return d;const mj=major(d&&d.schema_version);
+            if(mj===SCHEMA_MAJOR)return d;
+            BADVER.push(f+' '+(d&&d.schema_version||'?'));return null})
+  .catch(()=>null);
 
 const day=s=>s?String(s).slice(0,10):null;
 // 新鲜度一律读生产方自己算的 freshness：容忍各块不同，这里不另设阈值
@@ -338,6 +349,10 @@ function edition(mk,st,rs,cs,mo){
  $('feeds').innerHTML=feeds.map(([n,f,p,c,b])=>`<tr><td><b>${esc(n)}</b></td><td class="n"><code>${esc(f)}</code></td><td>${esc(p)}</td><td class="n">${esc(c)}</td><td>${dtag(b)}</td></tr>`).join('');
 
  const gens=[mk,st,rs].filter(Boolean).map(x=>x.generated_at).filter(Boolean);
+ if(BADVER.length){$('upd').innerHTML='<i></i>数据格式已更新';$('stale').classList.add('on');
+   $('edNote').textContent='交易系统的数据格式升了主版本（'+BADVER.join('、')
+     +'），这一版页面认得的是 '+SCHEMA_MAJOR+'.x。主版本变意味着字段改名、删字段或单位变，'
+     +'所以这里不拿旧的读法去渲染它——下面相关各块按「待接数据源」显示，等页面跟上。';return}
  if(!gens.length){$('upd').innerHTML='<i></i>数据读取失败';$('stale').classList.add('on');
    $('edNote').textContent='读不到交易系统的数据文件。下面各块显示的是最近一次能读到的内容或占位。';return}
  $('upd').innerHTML='<i></i>'+esc(ago(gens.sort().slice(-1)[0]));
@@ -493,9 +508,9 @@ $('princ').innerHTML=[['门槛先定','六个条件在看结果之前就写死�
 const tabs=['today','consensus','strategies','research','monitor','bar','data'];
 const show=()=>{const h=location.hash.slice(1);const k=tabs.includes(h)?h:'today';tabs.forEach(t=>$('t-'+t).classList.toggle('on',t===k));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+k))};
 addEventListener('hashchange',show);show();
-const load=()=>Promise.all([get(FEED,'market.json'),get(FEED,'strategies.json'),get(FEED,'research.json'),
+const load=()=>(BADVER.length=0,Promise.all([get(FEED,'market.json'),get(FEED,'strategies.json'),get(FEED,'research.json'),
                             get(DATA,'consensus.json'),get(DATA,'monitor.json')])
- .then(([mk,st,rs,cs,mo])=>{market(mk);strategies(st);research(rs);consensus(cs);monitor(mo);edition(mk,st,rs,cs,mo)});
+ .then(([mk,st,rs,cs,mo])=>{market(mk);strategies(st);research(rs);consensus(cs);monitor(mo);edition(mk,st,rs,cs,mo)}));
 load();setInterval(load,5*60*1000);
 }
 </script>
