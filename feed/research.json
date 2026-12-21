@@ -1,10 +1,16 @@
 {
-  "schema_version": "1.5.0",
-  "generated_at": "2026-12-21T06:12:01Z",
+  "schema_version": "1.6.0",
+  "cadence": {
+    "produce_minutes": 60,
+    "mirror_minutes": 15,
+    "delivery_floor_hours": 1.5,
+    "note": "`produce_minutes` 是**生成侧**的节奏（每小时重写一次）。**投递那一跳不在这里**：它由部署方的定时器决定，我们看不见，所以端到端节奏是「这个数或更慢」。页面要写「多久一轮」请读这个字段，别写死。`delivery_floor_hours` 是我们给 `tolerance_hours` 设的地板，它假设投递那一跳不慢于一小时 —— 那个假设变了请告诉我们。"
+  },
+  "generated_at": "2026-12-21T08:03:13Z",
   "baseline": {
     "mode": "now",
-    "epoch": 1797833521,
-    "iso": "2026-12-21T06:12:01Z",
+    "epoch": 1797840193,
+    "iso": "2026-12-21T08:03:13Z",
     "host_role": "authority",
     "note": "本机即写入方，年龄按当前时刻算"
   },
@@ -16,7 +22,7 @@
       "freshness": {
         "as_of": "2026-12-21T05:00:00Z",
         "as_of_epoch": 1797829200,
-        "age_hours": 1.2,
+        "age_hours": 3.05,
         "is_stale": false,
         "tolerance_hours": 8.0,
         "baseline_mode": "now",
@@ -32,7 +38,7 @@
       "freshness": {
         "as_of": "2026-12-21T05:00:00Z",
         "as_of_epoch": 1797829200,
-        "age_hours": 1.2,
+        "age_hours": 3.05,
         "is_stale": false,
         "tolerance_hours": 8.0,
         "baseline_mode": "now",
@@ -48,7 +54,7 @@
       "freshness": {
         "as_of": "2026-12-21T00:00:00Z",
         "as_of_epoch": 1797811200,
-        "age_hours": 6.2,
+        "age_hours": 8.05,
         "is_stale": false,
         "tolerance_hours": 14.0,
         "baseline_mode": "now",
@@ -64,7 +70,7 @@
       "freshness": {
         "as_of": "2026-12-21T05:00:00Z",
         "as_of_epoch": 1797829200,
-        "age_hours": 1.2,
+        "age_hours": 3.05,
         "is_stale": false,
         "tolerance_hours": 9.0,
         "baseline_mode": "now",
@@ -80,7 +86,7 @@
       "freshness": {
         "as_of": "2026-12-19T23:00:00Z",
         "as_of_epoch": 1797721200,
-        "age_hours": 31.2,
+        "age_hours": 33.05,
         "is_stale": false,
         "tolerance_hours": 48.0,
         "baseline_mode": "now",
@@ -92,11 +98,11 @@
     {
       "key": "option_skew",
       "group": "orderflow",
-      "rows": 9737,
+      "rows": 9744,
       "freshness": {
-        "as_of": "2026-12-21T06:00:00Z",
-        "as_of_epoch": 1797832800,
-        "age_hours": 0.2,
+        "as_of": "2026-12-21T07:45:00Z",
+        "as_of_epoch": 1797839100,
+        "age_hours": 0.3,
         "is_stale": false,
         "tolerance_hours": 2.0,
         "baseline_mode": "now",
@@ -108,11 +114,11 @@
     {
       "key": "market_watch",
       "group": "orderflow",
-      "rows": 8473,
+      "rows": 8480,
       "freshness": {
-        "as_of": "2026-12-21T06:00:00Z",
-        "as_of_epoch": 1797832800,
-        "age_hours": 0.2,
+        "as_of": "2026-12-21T07:45:00Z",
+        "as_of_epoch": 1797839100,
+        "age_hours": 0.3,
         "is_stale": false,
         "tolerance_hours": 2.0,
         "baseline_mode": "now",
@@ -128,7 +134,7 @@
       "freshness": {
         "as_of": "2026-12-20T05:00:00Z",
         "as_of_epoch": 1797742800,
-        "age_hours": 25.2,
+        "age_hours": 27.05,
         "is_stale": false,
         "tolerance_hours": 132.0,
         "baseline_mode": "now",
@@ -144,7 +150,7 @@
       "freshness": {
         "as_of": "2026-12-18T00:00:00Z",
         "as_of_epoch": 1797552000,
-        "age_hours": 78.2,
+        "age_hours": 80.05,
         "is_stale": false,
         "tolerance_hours": 132.0,
         "baseline_mode": "now",
@@ -160,7 +166,7 @@
       "freshness": {
         "as_of": "2026-12-20T00:00:00Z",
         "as_of_epoch": 1797724800,
-        "age_hours": 30.2,
+        "age_hours": 32.05,
         "is_stale": false,
         "tolerance_hours": 72.0,
         "baseline_mode": "now",
@@ -176,7 +182,7 @@
       "freshness": {
         "as_of": "2026-12-21T02:00:00Z",
         "as_of_epoch": 1797818400,
-        "age_hours": 4.2,
+        "age_hours": 6.05,
         "is_stale": false,
         "tolerance_hours": 72.0,
         "baseline_mode": "now",
@@ -188,6 +194,82 @@
   ],
   "data_layers_note": "`fresh` 是「这张表在容忍内」。容忍各不相同（一把尺子量不了四张表），所以别拿一个阈值重算；`is_stale=null` = 取不到，**不是**「新鲜」。",
   "research_log": [
+    {
+      "date": "2026-12-21",
+      "line": "契约 1.6.0：`cadence` 字段，外加一处**我的余量算错了**，而相位那一条比数字值钱"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "Readouts snapshot 2026-12-21"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "记：交付给消费侧的容忍要按整条链最慢那一跳定，不按自己的 cadence 定"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "展示站数据：2026-12-21T07:32:01Z"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "投递地板：**一个交付给消费侧的容忍，要按整条链最慢那一跳定，不按我自己的 cadence 定**"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "第七个「我量的不是我以为在量的那件事」：工具的偏向正好指着我想要的答案"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "展示站数据：2026-12-21T07:12:08Z"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "记：端到端判据该建在「拥有那个期望值的那一侧」，以及「露面了而没有读者」"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "端到端判据：这条链有三跳，而**中间那一段谁都不守，它是唯一真丢过东西的一段**"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "记：没有一道判据在问「该有的键还在吗」，而「当期值」做的地板会被我自己的加法弄失效"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "必备键闸门：**没有一道判据在问「该有的键还在吗」**，而那个洞坐在我自己的代码里"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "「我量的不是我以为在量的那件事」第六个成员：替换的依赖根本没到达被测对象"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "记：短标签字段不许装论证，以及两道 fail-closed 叠出一个测不到的格子"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "展示站数据：2026-12-21T06:40:10Z"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "agent 那个透传进 scope 的反引号 —— 而抓到它的正是副本上测不到的那一格"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "`scope` 只许是短标签：我把方法学塞进了一个会被原样印在屏幕上的口径字段"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "记：全网聚合块那一轮的五条，而最值钱的是「讲得通而错的推断指向一个没坏的东西」"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "展示站数据：2026-12-21T06:12:08Z"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "展示站数据：2026-12-21T06:06:45Z"
+    },
     {
       "date": "2026-12-21",
       "line": "`write_all` 的第二个调用方 —— 而我 grep 的是一个文件，规矩写的是「一律全仓库、一律 AST」"
@@ -271,86 +353,10 @@
     {
       "date": "2026-12-21",
       "line": "展示站数据：2026-12-20T21:12:07Z"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "展示站数据：2026-12-20T20:12:08Z"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "「永续挂单」裂成两件事：算术上进出两腿省得一样多，而风险相反"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "把展示站这一串的三条通则落进 CLAUDE.md（此前只在提交说明里）"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "展示站数据：2026-12-20T19:40:24Z"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "契约 1.4.2：baseline 块改成显式投影——控制用的 dict 不该就是发布出去的那个块"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "Readouts snapshot 2026-12-21"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "展示站数据：2026-12-20T19:28:02Z"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "契约 1.4.1：三份共用一个 generated_at——「它们是一批」此前靠运气成立"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "展示站数据：2026-12-20T19:12:08Z"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "展示站数据：2026-12-20T18:42:37Z"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "例行日志也印 freshness 块数——一个覆盖数只在失败时才露面，等于它从不作证"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "展示站数据：2026-12-20T18:36:00Z"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "闸门把自己的分母印出来；序列化收成一份（报的尺寸此前描述的是一份不存在的文件）"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "展示站数据：2026-12-20T18:20:59Z"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "契约 1.4.0：示例图的缺口按位置给（`gaps[]`），而它当前恒为空是量出来的"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "展示站数据：2026-12-20T18:12:08Z"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "展示站数据：2026-12-20T17:55:15Z"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "契约 1.3.0：逐笔与三张示例图跟 feed 走（展示站那一页的数据职责搬过来）"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "费率档位：两个假设描述不了同一个账号，而保守那一侧让 carry 不过闸门"
     }
   ],
   "research_log_dropped": 0,
-  "research_log_merges": 10,
+  "research_log_merges": 8,
   "research_log_note": "`dropped` = 过脱敏闸门被拦下的行数（有东西不该出去）；`merges` = 合并提交标题（不是研究内容）。**两个数不许相加**——混成一个，`dropped` 就不再等于「几行里有东西不该出去」。",
   "q29": {
     "id": "Q29",

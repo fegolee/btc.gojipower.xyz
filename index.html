@@ -342,7 +342,9 @@ const fr=b=>(b&&b.freshness)||null;
 // 三份齐全时 allFresh 该收到几块。**量出来的，不是记的**：
 // 1.4 → market 3（顶层 + orderflow + orderflow.depth）+ strategies 2 + research 11 = 16；
 // 1.5 多了 market.aggregate ⇒ 17。查不到的版本一律报「还没核过」。
-const FRESH_EXPECT={'1.4':16,'1.5':17};
+// 1.6 加了 `cadence`，而它**不带 freshness** ⇒ 仍是 17。这是量出来的，
+// 不是「加的是顶层键所以大概没变」—— 那种推断正是这张表要防的东西。
+const FRESH_EXPECT={'1.4':16,'1.5':17,'1.6':17};
 const allFresh=d=>{const out=[];
   (function w(o,dep,path){ if(!o||typeof o!=='object'||dep>6)return;
     if(Array.isArray(o)){o.forEach((v,i)=>w(v,dep+1,path+'['+i+']'));return}
@@ -749,10 +751,18 @@ function heroToday(){
  const at=stamp(o.as_of||(fr(o)&&fr(o).as_of));
  // 手机上那段口径说明有六行，把五个格子整个压到折叠线以下 —— 而这一块的
  // 全部用途就是「一眼看完」。所以标题下只留一句时刻，口径说明挪到格子**下面**。
+ // 节奏这一句原来是手写的「每小时一轮」。1.6.0 起契约有 `cadence`，所以改成读它。
+ // **而它只说生成那一跳**：投递那一跳是部署方的定时器，生产侧看不见也写不了
+ // —— 所以这里必须说成「还要过一次同步、只会更旧」，不能把 produce_minutes
+ // 读成「页面多久更新一次」。读不到这个块时**不编一个节奏**，只说不是实时。
+ const cd=(m&&m.cadence)||null, pm=cd&&cd.produce_minutes;
+ const every=pm>0?(pm%60===0?(pm===60?'每小时':'每 '+(pm/60)+' 小时'):'每 '+pm+' 分钟'):null;
  return {cls:'wide',html:`<div>
    <p class="ey"><s>//</s> BTC 永续合约 · 市场总览</p>
    <h1>BTC ${esc(px)}</h1>
-   <p class="lead" style="margin-bottom:10px">${esc(at?'截至 '+at+' 的快照':'时刻未标')}，每小时一轮，<b>不是实时报价</b>。</p>
+   <p class="lead" style="margin-bottom:10px">${esc(at?'截至 '+at+' 的快照':'时刻未标')}。${
+     every?`上游${esc(every)}生成一轮，到这一页还要过一次同步，所以只会更旧 —— `:''
+   }<b>不是实时报价</b>。</p>
    <div class="mkt">${T.join('')}</div>
    <p class="note">每个数都标了自己的口径与来源：<b>「全网」和「单一交易所」不是同一个数</b>，
    本站不混用，也不拿其中一个去冒充另一个。取不到的那些写「${NEED}」，不填估算值。${
