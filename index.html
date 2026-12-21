@@ -89,6 +89,14 @@ nav .n{font-size:11px;padding:2px 6px;border-radius:6px;background:var(--hots);c
 nav a:focus-visible,button:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
 .hero{position:relative;padding:44px 0 36px;border-bottom:1px solid var(--line);background:radial-gradient(60% 90% at 85% 10%,rgba(255,59,46,.16),transparent 70%)}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center}
+.hero.slim .wrap,.hero.wide .wrap{grid-template-columns:minmax(0,1fr);gap:0;align-items:start}
+/* auto-fit 而不是写死列数：手机上自己掉成两列，不必再加一条断点 */
+.mkt{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:12px;margin-top:8px}
+.mkt .kpi{display:flex;flex-direction:column;justify-content:flex-start}
+.mkt .v{font:700 26px/1.1 var(--disp)}
+.mkt .l{font-size:13px;color:var(--mut);margin-top:2px}
+.mkt .s{font:400 12px/1.45 var(--mono);color:var(--mut);margin-top:8px}
+.mkt .need .v{font:500 15px/1.3 var(--mono);color:var(--mut)}
 .ey{font:500 13px var(--mono);color:var(--mut);margin:0 0 12px}.ey s{text-decoration:none;color:var(--cy)}
 h1{font:700 clamp(32px,4.6vw,52px)/1.05 var(--disp);margin:0 0 16px}
 h2{font:700 clamp(24px,3vw,32px)/1.1 var(--disp);margin:0 0 6px}
@@ -176,21 +184,9 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
  </nav></div>
 </header>
 
-<div class="hero"><div class="wrap">
- <div>
-  <p class="ey"><s>//</s> BTC 永续合约 · 前瞻研究记录</p>
-  <h1 id="h1">还没有策略过线。</h1>
-  <p class="lead">这里公开 GojiPower 的 BTC 合约研究：每个策略的前瞻样本、离门槛还差多少、宏观读数、本周日程和行业监测。门槛事先定好，只算前瞻记录。没过线就不卖任何东西。</p>
-  <p class="lead" style="font-size:15px;color:var(--mut);margin-top:-6px">
-  下面这些笔数与结局是<b>研究记录</b>，不是经独立核对的成交凭证：由我们自己的系统记下并裁决，
-  没有第三方对账单或交易所导出佐证。<a href="trades/">查看联合状态｜逐笔研究记录</a>。</p>
-  <div class="kpis" id="kpis"></div>
- </div>
- <div class="chart">
-  <h3 id="heroT">主力候选：胜率对保本线</h3>
-  <div class="bars" id="heroBars"></div>
-  <p class="note" id="heroN"></p>
- </div>
+<div class="hero slim" id="hero"><div class="wrap" id="heroWrap">
+ <div><p class="ey"><s>//</s> BTC 永续合约 · 前瞻研究记录</p>
+ <h1>读取数据中</h1></div>
 </div></div>
 
 <main class="wrap">
@@ -563,20 +559,9 @@ function strategies(s){
  $('sTag').innerHTML=dtag(s&&s.primary);
  if(!s||!s.primary){$('strat').innerHTML='<tr><td colspan="5">读不到 feed/strategies.json。</td></tr>';return}
  const p=s.primary,gap=(p.not_loss_rate_pct-p.breakeven_win_rate_pct).toFixed(1);
- $('h1').innerHTML=`还没有策略过线。<br>主力候选的胜率比保本线低 ${esc(Math.abs(gap))} 个百分点。`;
+ // 英雄区那五个节点（标题、KPI、三根条、脚注）现在由 renderHero() 按当前标签
+ // 重建 —— 这里不能再直接写它们：切到别的标签时那些节点根本不在 DOM 里。
  $('nPass').textContent='0 过线';
- $('kpis').innerHTML=[
-   [`${p.n}<span style="font-size:18px;color:var(--mut)"> / ${N_TARGET}</span>`,esc(p.name)+' 前瞻样本',''],
-   [esc(gap)+'pp','胜率对保本线','var(--hot)'],
-   [esc(p.r_per_trade)+'R','每笔平均结果','var(--am)']
- ].map(([v,l,c])=>`<div class="kpi"><div class="v"${c?` style="color:${c}"`:''}>${v}</div><div class="l">${l}</div></div>`).join('');
- $('heroT').textContent=p.name+'：胜率对保本线';
- $('heroBars').innerHTML=[
-   bar('不亏的比例',p.not_loss_rate_pct,60,'var(--hot)',p.not_loss_rate_pct+'%'),
-   bar(`保本胜率（实测盈亏比 ${p.rr_actual}）`,p.breakeven_win_rate_pct,60,'var(--mut)',p.breakeven_win_rate_pct+'%'),
-   bar(`保本胜率（设计盈亏比 ${p.rr_design}）`,100/(p.rr_design+1),60,'var(--line2)',(100/(p.rr_design+1)).toFixed(1)+'%')
- ].join('');
- $('heroN').innerHTML=md(`数据截至 ${esc(day(fr(p)?fr(p).as_of:p.last_trade))}。`+(p.note||''));
  $('strat').innerHTML=(s.lines||[]).map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${tag(LINE_TAG(r.label||''),r.label||'')}</td><td class="n">${esc(r.sample)}</td><td>${esc(r.headline||'—')}</td><td>${esc(r.verdict)}</td></tr>`).join('');
  $('exT').textContent=`${p.name}：出场分布（n = ${p.n}）`;
  const col={tp:'var(--ok)',stop:'var(--hot)',timeout:'var(--am)'},nm={tp:'打到目标',stop:'触发止损',timeout:'到期平仓'};
@@ -595,6 +580,174 @@ function strategies(s){
   ['两个波动区间各至少 25 个决策，跨度六个月','还没有按波动区间拆过样本。',tag('closed','未测'),''],
   ['年化夏普至少 1.0','期望为负时夏普也为负，样本够了再正式算。',tag('closed','未测'),'']
  ].map(([t,d,st,pg],i)=>`<div class="cond"><div class="i">${i+1}</div><div><b>${esc(t)}</b><div style="color:var(--mut);font-size:15px">${esc(d)}</div>${pg}</div>${st}</div>`).join('');
+}
+
+/* ───────── 英雄区：按标签页各建各的 ─────────────────────────────
+   旧版是 <main> 之外一块固定 DOM，于是「还没有策略过线」出现在七个标签的
+   最上面。用户 2026-12-21 指出：那块只属于「策略与前瞻」，而「今日市场」
+   的同一个位置要的是一眼能看完的市场总览。
+
+   口径上这一块有一个必须守住的规矩：**「全网」和「单一交易所」不是同一个数。**
+   契约里现有的两个字段都只覆盖后者 —— `open_interest.scope` 自己就写着
+   「单一交易所的 BTCUSDT 永续（不是全市场合计）」，而 `funding.rate_pct_per_8h`
+   顺着 build_orderflow 查到 market_watch 取的是 Binance `fapi/v1/fundingRate`，
+   同样是单一交易所，**而字段名与 note 里都没有任何东西说这件事**。
+   所以这里一律按真实口径标，不拿单交易所的数去冒充全网。
+
+   全网那一套已经向生产方要了（`market.aggregate`，按契约属于加字段 → 次版本号）。
+   下面写成**向前兼容**：那个块在就用它并照 basis/source/window 如实标注，
+   不在就按本站自己那条原则印「待接数据源」。于是生产方什么时候加上，
+   页面什么时候自己亮，不用再部署一次。                                   */
+
+const HERO_STATE={mk:null,st:null,loaded:false};
+
+// 「某年某月某日 05:00 UTC」—— 市场数是整点快照，不是实时报价，所以时刻要印出来
+const hm=s=>{const d=s?new Date(s):null;
+  return (d&&!isNaN(d))?String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')+' UTC':null};
+const stamp=s=>{const a=day(s),b=hm(s);return a?(b?a+' '+b:a):null};
+// 紧凑美元：B / M / 整数三档。**不做四舍五入到「亿」这种本地化**，站上别处都是 $…B
+const usdC=v=>v==null?'—':(Math.abs(v)>=1e9?'$'+(v/1e9).toFixed(2)+'B'
+  :Math.abs(v)>=1e6?'$'+(v/1e6).toFixed(1)+'M':'$'+num(v,0));
+// 一个格子。need=true 时 v 是一句话而不是一个数，字号另算（.need）
+const tile=(v,l,s2,need,color)=>`<div class="kpi${need?' need':''}">`
+  +`<div class="v"${color?` style="color:${color}"`:''}>${v}</div>`
+  +`<div class="l">${esc(l)}</div>`+(s2?`<div class="s">${esc(s2)}</div>`:'')+`</div>`;
+
+function heroLoading(){
+ return {cls:'slim',html:`<div><p class="ey"><s>//</s> BTC 永续合约 · 前瞻研究记录</p>
+   <h1>读取数据中</h1></div>`};
+}
+
+function heroStrategies(){
+ const s=HERO_STATE.st,p=s&&s.primary;
+ if(!p)return {cls:'slim',html:`<div>
+   <p class="ey"><s>//</s> BTC 永续合约 · 前瞻研究记录</p>
+   <h1>策略读数这一轮没取到。</h1>
+   <p class="lead">取不到 feed 里的 strategies 那一份。这里不显示上一次的值
+   —— 没有办法告诉你它有多旧。</p></div>`};
+ const gap=(p.not_loss_rate_pct-p.breakeven_win_rate_pct).toFixed(1);
+ const kpis=[
+   [`${p.n}<span style="font-size:18px;color:var(--mut)"> / ${N_TARGET}</span>`,esc(p.name)+' 前瞻样本',''],
+   [esc(gap)+'pp','胜率对保本线','var(--hot)'],
+   [esc(p.r_per_trade)+'R','每笔平均结果','var(--am)']
+ ].map(([v,l,c])=>`<div class="kpi"><div class="v"${c?` style="color:${c}"`:''}>${v}</div><div class="l">${l}</div></div>`).join('');
+ const bars=[
+   bar('不亏的比例',p.not_loss_rate_pct,60,'var(--hot)',p.not_loss_rate_pct+'%'),
+   bar(`保本胜率（实测盈亏比 ${p.rr_actual}）`,p.breakeven_win_rate_pct,60,'var(--mut)',p.breakeven_win_rate_pct+'%'),
+   bar(`保本胜率（设计盈亏比 ${p.rr_design}）`,100/(p.rr_design+1),60,'var(--line2)',(100/(p.rr_design+1)).toFixed(1)+'%')
+ ].join('');
+ return {cls:'split',html:`<div>
+   <p class="ey"><s>//</s> BTC 永续合约 · 前瞻研究记录</p>
+   <h1>还没有策略过线。<br>主力候选的胜率比保本线低 ${esc(Math.abs(gap))} 个百分点。</h1>
+   <p class="lead">这里公开 GojiPower 的 BTC 合约研究：每个策略的前瞻样本、离门槛还差多少、
+   宏观读数、本周日程和行业监测。门槛事先定好，只算前瞻记录。没过线就不卖任何东西。</p>
+   <p class="lead" style="font-size:15px;color:var(--mut);margin-top:-6px">
+   下面这些笔数与结局是<b>研究记录</b>，不是经独立核对的成交凭证：由我们自己的系统记下并裁决，
+   没有第三方对账单或交易所导出佐证。<a href="trades/">查看联合状态｜逐笔研究记录</a>。</p>
+   <div class="kpis">${kpis}</div>
+  </div>
+  <div class="chart">
+   <h3>${esc(p.name)}：胜率对保本线</h3>
+   <div class="bars">${bars}</div>
+   <p class="note">${md(`数据截至 ${day(fr(p)?fr(p).as_of:p.last_trade)}。`+(p.note||''))}</p>
+  </div>`};
+}
+
+const NEED='待接数据源';
+function heroToday(){
+ const m=HERO_STATE.mk,o=(m&&m.orderflow)||null,ag=(m&&m.aggregate)||null;
+ if(!o)return {cls:'slim',html:`<div>
+   <p class="ey"><s>//</s> BTC 永续合约 · 市场总览</p>
+   <h1>市场读数这一轮没取到。</h1>
+   <p class="lead">取不到 feed 里的 market 那一份。这里不显示上一次的值
+   —— 没有办法告诉你它有多旧。</p></div>`};
+
+ const T=[];
+
+ // ① 多空比例。两个源量的不是一件事（CoinGlass 是持仓量占比，币安回退的
+ //    globalLongShortAccountRatio 是**账户数**占比），所以 basis 必须跟着印；
+ //    生产方没给 basis 就只说「口径未标」，**不替它猜一个**。
+ const ls=ag&&ag.long_short;
+ if(ls&&ls.long_pct!=null&&ls.short_pct!=null){
+  T.push(tile(esc(Number(ls.long_pct).toFixed(1))+' / '+esc(Number(ls.short_pct).toFixed(1)),
+    '多 / 空 占比 %',
+    [ls.basis||'口径未标',ls.window,ls.source].filter(Boolean).join(' · ')));
+ }else{
+  T.push(tile(NEED,'全网多空比例','契约里还没有这个字段，已向生产方要',true));
+ }
+
+ // ② 未平仓合约。优先全网聚合；没有就印单交易所那个，**而且把 scope 印在旁边**
+ //    —— 它不是全网数的估算，是另一个真实的量，标清楚就能用。
+ const oi=o.open_interest;
+ if(ag&&ag.open_interest_usd!=null){
+  T.push(tile(usdC(ag.open_interest_usd),'未平仓合约 · 全网',
+    [ag.scope,ag.source].filter(Boolean).join(' · ')));
+ }else if(oi&&oi.usd_notional!=null){
+  T.push(tile(usdC(oi.usd_notional),'未平仓合约 · 单一交易所',
+    `${num(oi.btc,0)} BTC；24h ${pct(oi.change_24h_pct)}；${oi.scope||''}。全网合计待接`));
+ }else{
+  T.push(tile(NEED,'未平仓合约',null,true));
+ }
+
+ // ③ 过去 24 小时爆仓。注意生产方现有的 liquidation_cluster 是**最近一个桶**
+ //    （粒度还会回退），不是 24h 合计 —— 所以只认带 window_hours 的那个字段。
+ const lq=ag&&ag.liquidation_24h;
+ if(lq&&lq.total_usd!=null){
+  T.push(tile(usdC(lq.total_usd),`爆仓合计 · 过去 ${esc(lq.window_hours||24)}h`,
+    `多 ${usdC(lq.long_usd)} / 空 ${usdC(lq.short_usd)}`+(lq.source?' · '+lq.source:'')));
+ }else{
+  T.push(tile(NEED,'24h 多空爆仓','契约里还没有这个字段，已向生产方要',true));
+ }
+
+ // ④ 资金费率。**带周期的量必须连区间印**：裸的 0.0050% 读不出是一期还是一年，
+ //    本仓库为这件事付过代价（同一个字段两个源一个分数一个百分数，错 100 倍）。
+ const agf=ag&&ag.funding, f=agf||o.funding;
+ if(f&&f.rate_pct_per_8h!=null){
+  T.push(tile(pct(f.rate_pct_per_8h,4),'资金费率 / 每 8 小时',
+    `年化 ${pct(f.annualized_pct,2)}；`+(agf?(f.weighting||'聚合'):'币安单一交易所，不是聚合'),
+    false,f.rate_pct_per_8h<0?'var(--cy)':''));
+ }else{
+  T.push(tile(NEED,'资金费率',null,true));
+ }
+
+ // ⑤ 基差。合约相对现货的溢价/贴水，和上面四个一起看才有意思
+ T.push(tile(o.basis_pct==null?'—':pct(o.basis_pct,4),'基差 · 永续对现货',
+   o.regime?'盘面状态 '+o.regime:null,false,o.basis_pct<0?'var(--cy)':''));
+
+ const px=o.price_usd!=null?'$'+num(o.price_usd,0):'—';
+ const at=stamp(o.as_of||(fr(o)&&fr(o).as_of));
+ // 手机上那段口径说明有六行，把五个格子整个压到折叠线以下 —— 而这一块的
+ // 全部用途就是「一眼看完」。所以标题下只留一句时刻，口径说明挪到格子**下面**。
+ return {cls:'wide',html:`<div>
+   <p class="ey"><s>//</s> BTC 永续合约 · 市场总览</p>
+   <h1>BTC ${esc(px)}</h1>
+   <p class="lead" style="margin-bottom:10px">${esc(at?'截至 '+at+' 的快照':'时刻未标')}，每小时一轮，<b>不是实时报价</b>。</p>
+   <div class="mkt">${T.join('')}</div>
+   <p class="note">每个数都标了自己的口径与来源：<b>「全网」和「单一交易所」不是同一个数</b>，
+   本站不混用，也不拿其中一个去冒充另一个。取不到的那些写「${NEED}」，不填估算值。</p>
+  </div>`};
+}
+
+// 其余五个标签：标题 + 一句话。它们本来就没有英雄区该放的东西，
+// 而让它们继续顶着策略那一块，正是用户指出来的那个毛病。
+const HERO_SLIM={
+ consensus:['// 本周','本周共识与日程','别人这周在赌什么，以及哪几天的日程值得盯。这一块是**编辑内容**，不是交易系统的输出。'],
+ research:['// 研究','研究底料与进行中的问题','这条线在攒什么样本、每一层底料多新、哪些问题还没到裁决门槛。'],
+ monitor:['// 行业监测','行业监测','资讯雷达每天在读什么。叙述与证据分两块记，永不相加。'],
+ bar:['// 准入标准','一条策略要过什么才算过线','六个条件在看结果之前就写死了。**没过线就不卖任何东西。**'],
+ data:['// 数据源','数据从哪来，多久更新一次','每一块各有各的容忍时长，超了顶栏会自己说出来。']};
+function heroSlim(k){
+ const r=HERO_SLIM[k]||['// GojiPower','BTC 永续合约 · 前瞻研究记录',''];
+ return {cls:'slim',html:`<div><p class="ey"><s>//</s> ${esc(r[0].replace('// ',''))}</p>
+   <h1>${esc(r[1])}</h1><p class="lead">${md(r[2])}</p></div>`};
+}
+
+function renderHero(){
+ const k=curTab();
+ const v=!HERO_STATE.loaded?heroLoading()
+   :k==='strategies'?heroStrategies():k==='today'?heroToday():heroSlim(k);
+ $('hero').className='hero '+v.cls;
+ $('heroWrap').innerHTML=v.html;
 }
 
 const LAYER={flow_1m:'订单流 1 分钟（现货/合约 CVD）',metrics_5m:'持仓量 5 分钟',funding:'资金费结算',
@@ -629,17 +782,21 @@ function monitor(m){
 $('princ').innerHTML=[['门槛先定','六个条件在看结果之前就写死，只算前瞻记录。'],['每个数写日期','快照会过期，每一块都标了数据日期和来源。'],['不给信号','这里只有研究读数，没有买卖建议，也没有跟单。'],['做不到就说做不到','缺数据的地方写「待接数据源」，不填估算值。']]
  .map(([t,d])=>`<div class="card"><p class="q">${esc(t)}</p><p style="margin:0">${esc(d)}</p></div>`).join('');
 const tabs=['today','consensus','strategies','research','monitor','bar','data'];
-const show=()=>{const h=location.hash.slice(1);const k=tabs.includes(h)?h:'today';tabs.forEach(t=>$('t-'+t).classList.toggle('on',t===k));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+k))};
+const curTab=()=>{const h=location.hash.slice(1);return tabs.includes(h)?h:'today'};
+const show=()=>{const k=curTab();tabs.forEach(t=>$('t-'+t).classList.toggle('on',t===k));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+k));renderHero()};
 addEventListener('hashchange',show);show();
 const load=makeGojiFeedLoader('feed/bundle.json', fetch, async (b, current) => {
   const [cs,mo]=await Promise.all([getEditor('consensus.json'),getEditor('monitor.json')]);
   if(!current()) return;
   const {market:mk,strategies:st,research:rs}=b;
   market(mk);strategies(st);research(rs);consensus(cs);monitor(mo);edition(mk,st,rs,cs,mo);
+  HERO_STATE.mk=mk;HERO_STATE.st=st;HERO_STATE.loaded=true;renderHero();
   $('upd').setAttribute('data-feed-generated-at', b.generated_at);
   $('upd').setAttribute('data-feed-commit', b.commit);
 }, last => {
-  if(!last){market(null);strategies(null);research(null);edition(null,null,null,null,null);}
+  if(!last){market(null);strategies(null);research(null);edition(null,null,null,null,null);
+    HERO_STATE.mk=null;HERO_STATE.st=null;}
+  HERO_STATE.loaded=true;renderHero();
   const e=$('stale');e.classList.add('on');
   e.textContent=last?'更新失败，保留上次完整快照（生成于 '+last.generated_at+'）。':'暂未取到通过校验的完整数据，无法判断各块新旧。';
 });
