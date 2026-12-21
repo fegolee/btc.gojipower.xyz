@@ -240,15 +240,14 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
  <div class="empty">接上信号记录后，这里列出每个候选策略的纸面净值、目标仓位、成交和漏单、下一次动作的时间。</div>
 </section>
 
+<!-- 用户 2026-12-21：这一页的内容先拿掉，想清楚具体放什么之后再接回来。
+     摘的是显示，不是数据：research.json 照常产出、照常进顶栏那个新鲜度判断
+     （它遍历的是 bundle 不是 DOM），数据源那一页也照常把它列成一个来源。
+     research() 的渲染代码一行都没删，节点回来它就接回去。 -->
 <section class="tab" id="t-research">
- <div class="sh"><h2>研究底料</h2><span id="rTag"></span></div>
+ <div class="sh"><h2>研究</h2></div>
  <hr class="rule">
- <table class="stack"><thead><tr><th>数据层</th><th>内容</th><th>频率</th><th>状态</th></tr></thead><tbody id="layers"></tbody></table>
- <div style="height:34px"></div>
- <div class="sh"><h3>研究日志</h3></div>
- <div class="steps" id="log"></div>
- <div class="sh"><h3>韩国币核查的时间表</h3><span class="tag wait">等样本</span></div>
- <div class="card" style="margin:12px 0 0"><p style="margin:0">修掉统计 bug 之后，可交易比例是 71%。按现在的样本速度：</p><div id="q29"></div></div>
+ <div class="empty">即将接入研究相关内容。</div>
 </section>
 
 <section class="tab" id="t-monitor">
@@ -765,14 +764,16 @@ function heroToday(){
 // 而让它们继续顶着策略那一块，正是用户指出来的那个毛病。
 const HERO_SLIM={
  consensus:['// 本周','本周共识与日程','别人这周在赌什么，以及哪几天的日程值得盯。这一块是**编辑内容**，不是交易系统的输出。'],
- research:['// 研究','研究底料与进行中的问题','这条线在攒什么样本、每一层底料多新、哪些问题还没到裁决门槛。'],
+ research:['// 研究','研究',''],
  monitor:['// 行业监测','行业监测','资讯雷达每天在读什么。叙述与证据分两块记，永不相加。'],
  bar:['// 准入标准','一条策略要过什么才算过线','六个条件在看结果之前就写死了。**没过线就不卖任何东西。**'],
  data:['// 数据源','数据从哪来，多久更新一次','每一块各有各的容忍时长，超了顶栏会自己说出来。']};
 function heroSlim(k){
  const r=HERO_SLIM[k]||['// GojiPower','BTC 永续合约 · 前瞻研究记录',''];
+ // 没有副标题就不要留一个空的 <p class="lead"> —— 它自带 22px 下边距，
+ // 空着会在标题下面开一个说不出理由的洞
  return {cls:'slim',html:`<div><p class="ey"><s>//</s> ${esc(r[0].replace('// ',''))}</p>
-   <h1>${esc(r[1])}</h1><p class="lead">${md(r[2])}</p></div>`};
+   <h1>${esc(r[1])}</h1>`+(r[2]?`<p class="lead">${md(r[2])}</p>`:'')+`</div>`};
 }
 
 function renderHero(){
@@ -789,6 +790,10 @@ const LAYER={flow_1m:'订单流 1 分钟（现货/合约 CVD）',metrics_5m:'持
  stablecoin_1d:'稳定币总市值',exch_balance_1d:'交易所 BTC 余额'};
 const GROUP={orderflow:'订单流',macro:'宏观'};
 function research(r){
+ // 「研究」那一页的内容 2026-12-21 先摘下来了（见那一节的注释），所以这些节点
+ // 不在 DOM 里。**这不是静默跳过**：页面上那句「即将接入研究相关内容」就是它的
+ // 可见状态，而下面整段渲染一行都没删 —— 节点回来它自己就接回去。
+ if(!$('layers'))return;
  $('rTag').innerHTML=dtag(r&&{as_of:r.generated_at});
  if(!r){$('layers').innerHTML='<tr><td colspan="4">读不到 feed/research.json。</td></tr>';return}
  $('layers').innerHTML=(r.data_layers||[]).map(l=>{const f=l.freshness||{};
