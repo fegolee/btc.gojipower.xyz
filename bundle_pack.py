@@ -57,6 +57,23 @@ def pack(src,reference,rev,now):
             for t in p['trades']): die('invalid trade records')
  if not all(type(data[k].get(f)) is t for k,f,t in [('market','orderflow',dict),('market','macro',dict),('research','data_layers',list)]): die('missing public section')
  return dict(commit=rev,generated_at=data['market']['generated_at'],**data)
+MON_KEYS=(('posts',list),('streams',dict),('freshness',dict),('posts_full',int),('posts_summary',int))
+def monitor(src,now):
+ # 行业监测那一份**刻意不走 projection()**：它不在 bundle 里、没有参考件，
+ # 而「按参考件过滤」正是单独放一个文件要避开的那一样——2026-12-21
+ # `aggregate` 与 `cadence` 就是被它静默剥掉的，而版本号写着 1.6.0。
+ # 也**刻意不做 mixed-batch 那组检查**：它不在那一批里，生成侧也没把它纳进
+ # 自己的批次闸门，「四份同戳」是正常态的性质、不是不变量。
+ # 做的只有「装上去之后页面读得动」这几条；体积上限（MAX）与重复键拒绝
+ # 由 load() 自带，不另设第二个数（第二个数会和生成侧那个硬顶各自漂）。
+ d=load(src)
+ if type(d) is not dict: die('monitor: not an object')
+ if type(d.get('schema_version')) is not str or not re.fullmatch(r'1\.\d+\.\d+',d['schema_version']): die('monitor: unsupported schema')
+ if stamp(d.get('generated_at'))>now+dt.timedelta(minutes=2): die('monitor: future generation')
+ stamp(d.get('as_of'))
+ for k,t in MON_KEYS:
+  if type(d.get(k)) is not t: die('monitor: missing %s'%k)
+ return d
 def publish(bundle,dst,interrupted=False):
  with (dst.parent/'.publish.lock').open('a') as lock:
   fcntl.flock(lock,fcntl.LOCK_EX)
@@ -81,6 +98,18 @@ def _publish(bundle,dst,interrupted=False):
   if os.path.exists(f): os.unlink(f)
  return True
 def main():
- a=argparse.ArgumentParser();a.add_argument('source',type=Path);a.add_argument('reference',type=Path);a.add_argument('commit');a.add_argument('destination',type=Path);args=a.parse_args()
- print('published' if publish(pack(args.source,args.reference,args.commit,dt.datetime.now(dt.timezone.utc)),args.destination) else 'unchanged')
+ # 两种用法共用 publish()（锁 / 单调 / 0644 / 原子 + fsync）。**0644 那一条是承重的**：
+ # sync_feed.sh 开头是 umask 077，所以在 bash 里手搓 `mv tmp dst` 会装出一个
+ # 0600、web server 读不到的文件，而 bundle.json 一直没事正是因为这里 fchmod 过。
+ a=argparse.ArgumentParser()
+ a.add_argument('--monitor',action='store_true',help='装行业监测那一份：只验，不投影、不批次检查')
+ a.add_argument('args',nargs='*',metavar='ARG')
+ ns=a.parse_args();now=dt.datetime.now(dt.timezone.utc)
+ if ns.monitor:
+  if len(ns.args)!=2: a.error('--monitor 要两个参数：<源文件> <目标文件>')
+  b,dst=monitor(Path(ns.args[0]),now),Path(ns.args[1])
+ else:
+  if len(ns.args)!=4: a.error('要四个参数：<源目录> <参考件目录> <提交> <目标文件>')
+  b,dst=pack(Path(ns.args[0]),Path(ns.args[1]),ns.args[2],now),Path(ns.args[3])
+ print('published' if publish(b,dst) else 'unchanged')
 if __name__=='__main__': main()
