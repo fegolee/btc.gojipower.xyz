@@ -172,7 +172,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <a href="#monitor">行业监测</a>
   <a href="#bar">准入标准</a>
   <a href="#data">数据源</a>
-  <a href="trades/">实盘轨迹 ↗</a>
+  <a href="trades/">逐笔研究记录 ↗</a>
  </nav></div>
 </header>
 
@@ -183,7 +183,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
   <p class="lead">这里公开 GojiPower 的 BTC 合约研究：每个策略的前瞻样本、离门槛还差多少、宏观读数、本周日程和行业监测。门槛事先定好，只算前瞻记录。没过线就不卖任何东西。</p>
   <p class="lead" style="font-size:15px;color:var(--mut);margin-top:-6px">
   下面这些笔数与结局是<b>研究记录</b>，不是经独立核对的成交凭证：由我们自己的系统记下并裁决，
-  没有第三方对账单或交易所导出佐证。逐笔见<a href="trades/">实盘轨迹</a>。</p>
+  没有第三方对账单或交易所导出佐证。<a href="trades/">查看联合状态｜逐笔研究记录</a>。</p>
   <div class="kpis" id="kpis"></div>
  </div>
  <div class="chart">
@@ -400,7 +400,7 @@ function edition(mk,st,rs,cs,mo){
   ['宏观读数','feed/bundle.json','交易系统宏观取数','每小时',mk&&mk.macro],
   ['组合判据','feed/bundle.json','宏观组合判据（切点不导出）','每小时',mk&&mk.regime_flags],
   ['订单流与杠杆','feed/bundle.json','交易系统 15 分钟快照','每 15 分钟',mk&&mk.orderflow],
-  ['策略状态','feed/bundle.json','交易系统信号库（和实盘轨迹页同源）','每小时',st&&st.primary],
+  ['策略状态','feed/bundle.json','交易系统信号库（与逐笔研究记录同源）','每小时',st&&st.primary],
   ['资金费 carry','feed/bundle.json','资金费结算序列','每小时',st&&st.carry],
   // 这一行原来写 freshness:null —— 于是它在表里显示一个日期、而**从不参与过期判断**。
   // 11 个数据层各有各的容忍，判断现在走上面那个递归；这一行只负责显示最旧的那一层，

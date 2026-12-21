@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>实盘轨迹 · 联合状态 — btc.gojipower.xyz</title>
-<meta name="description" content="联合状态这条线的真实成交：入场、止损、止盈钉在 K 线上，结局、净盈亏、持仓时间逐笔列出。正在研究测试，不是交易建议。">
+<title>联合状态｜逐笔研究记录 — btc.gojipower.xyz</title>
+<meta name="description" content="联合状态｜逐笔研究记录：展示研究样本的入场、止损、止盈、结局、净盈亏和持仓时间。不是经核对的成交凭证，也不是交易建议。">
 <meta name="robots" content="noindex">
 <script>
   /* 跟随系统深浅。放 <head> 里、在 body 渲染之前跑，否则会闪一下。
@@ -436,18 +436,17 @@ footer{color:var(--ink-faint);font-size:12px;line-height:18px;
 
   <header class="head">
     <div class="head__top">
-      <div class="gb-page-title">实盘轨迹 · 联合状态</div>
+      <div class="gb-page-title">联合状态｜逐笔研究记录</div>
       <span id="badge"></span>
     </div>
     <p class="gb-caption">三个 24 小时滞后窗的变量（现货 CVD、资金费变化、持仓量变化）
-      决定一张 8 格查找表，落在 <code class="gb-code">long</code> 的格子就做多。
-      下面是这条线<b>真实下过的每一笔</b>。数据截至 <span id="hd-asof">—</span>。</p>
+      决定一张 8 格查找表，落在 <code class="gb-code">long</code> 的格子表示研究规则的做多信号。
+      下方展示这条规则的<b>逐笔研究记录</b>。数据截至 <span id="hd-asof">—</span>。</p>
     <p class="gb-caption gb-warn">这条线前向 <span id="hd-n">—</span> 笔、合计 <span id="hd-r">—</span>，
       <b>没有通过任何裁决门槛</b>。这一页只陈列事实，不给结论，更不是交易建议。</p>
       <p class="gb-caption gb-warn"><b>以下为研究记录，非经独立核对的成交凭证。</b>
         这些数字由我们自己的系统记下并裁决，没有第三方对账单、交易所导出或链上凭据佐证。
-        所以它们回答的是「这条规则按它被执行的样子走出了什么」，
-        不是「这些单子确实在交易所成交过」——<b>这两件事在这一页上分不开。</b></p>
+        这些数字用于评估规则在前瞻测试中的表现，不能用来证明交易所实际成交。</p>
   </header>
 
   <section class="sec">
@@ -489,7 +488,7 @@ footer{color:var(--ink-faint);font-size:12px;line-height:18px;
   <hr class="rule">
 
   <section class="sec">
-    <h2>成交记录</h2>
+    <h2>逐笔研究记录</h2>
     <div id="tape"></div>
     <details><summary>展开其余 <span id="more-n">—</span> 笔（全部 <span id="all-n">—</span> 笔）</summary>
       <div id="tape-all" style="margin-top:var(--space-4)"></div></details>
@@ -510,7 +509,7 @@ footer{color:var(--ink-faint);font-size:12px;line-height:18px;
   </section>
 
   <footer>
-    <div>btc.gojipower.xyz · 实盘轨迹 · 页面生成于 2026-12-20 07:08 UTC</div>
+    <div>btc.gojipower.xyz · 联合状态｜逐笔研究记录 · 页面生成于 2026-12-20 07:08 UTC</div>
     <div>数据截至 2026-12-19 17:00 UTC（源表 MAX(ts)（本机是权威机，没有快照清单）） · 来源 joint_state_obs + flow_1m</div>
     <div>这一页不提供投资建议。这条线正在研究测试，没有通过任何裁决门槛。</div>
   </footer>
