@@ -137,6 +137,13 @@ td.n{font-family:var(--mono);white-space:nowrap}
 .steps{display:grid;gap:10px;margin:18px 0 30px}
 .step{display:grid;grid-template-columns:7em minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
 .step .d{font:500 14px var(--mono);color:var(--cy)}
+.mo-p{margin:0 0 10px;line-height:1.75}
+.mo-p:last-child{margin-bottom:0}
+.mo-ul{margin:0 0 10px;padding-left:1.2em;line-height:1.75}
+.mo-ul li{margin:2px 0}
+.mo-sm{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.mo-w{margin:6px 0 0;color:var(--mut);font-size:12px}
+.mo-l{margin:8px 0 0;font:400 12px/1.5 var(--mono)}
 .prog{height:10px;background:var(--bg2);border-radius:5px;overflow:hidden;margin-top:8px}.prog i{display:block;height:100%;background:var(--cy)}
 .cond{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:14px;align-items:start;padding:16px 0;border-bottom:1px solid var(--line)}
 .cond .i{font:700 18px var(--disp);color:var(--mut)}
@@ -396,7 +403,7 @@ const MIN='\u2212';                       // 站上别处都用 U+2212，混着 
 const num=(v,d=2)=>v==null?'—':Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-',MIN);
 const pct=(v,d=1)=>v==null?'—':(v>0?'+':'')+Number(v).toFixed(d).replace('-',MIN)+'%';
 
-function edition(mk,st,rs,cs,mo){
+function edition(mk,st,rs,cs){
  const feeds=[
   ['宏观读数','feed/bundle.json','交易系统宏观取数','每小时',mk&&mk.macro],
   ['组合判据','feed/bundle.json','宏观组合判据（切点不导出）','每小时',mk&&mk.regime_flags],
@@ -411,8 +418,9 @@ function edition(mk,st,rs,cs,mo){
      ? rs.data_layers.slice().sort((a,b)=>String((a.freshness||{}).as_of||'').localeCompare(String((b.freshness||{}).as_of||'')))[0]
      : null],
   ['本周共识与日程','data/consensus.json','周日例行前瞻','每周日',cs&&{as_of:cs.as_of}],
-  ['行业监测简报','data/monitor.json','监测 Agent 每日帖','每天',mo&&mo.as_of?{as_of:mo.as_of}:null]];
- $('feeds').innerHTML=feeds.map(([n,f,p,c,b])=>`<tr><td><b>${esc(n)}</b></td><td class="n"><code>${esc(f)}</code></td><td>${esc(p)}</td><td class="n">${esc(c)}</td><td>${dtag(b)}</td></tr>`).join('');
+  // 这一行**不走 dtag**：它有第四种状态（还没取），而 dtag 只认「有/没有」。
+  ['行业监测简报','feed/monitor.json','监测 Agent 每日帖（打开那一页才取）','每天',null,moFeedTag()]];
+ $('feeds').innerHTML=feeds.map(([n,f,p,c,b,t])=>`<tr><td><b>${esc(n)}</b></td><td class="n"><code>${esc(f)}</code></td><td>${esc(p)}</td><td class="n">${esc(c)}</td><td>${t||dtag(b)}</td></tr>`).join('');
 
  const gens=[mk,st,rs].filter(Boolean).map(x=>x.generated_at).filter(Boolean);
 
@@ -821,28 +829,108 @@ function research(r){
   .map(([d,t])=>`<div class="step"><div class="d">${esc(d)}</div><div>${md(t)}</div></div>`).join('');
 }
 
-function monitor(m){
- $('moTag').innerHTML=dtag(m&&m.as_of?{as_of:m.as_of}:null);
- const ps=(m&&m.posts)||[];
- $('posts').innerHTML=ps.length?ps.map(p=>`<div class="step"><div class="d">${esc(p.date)}</div><div>${esc(p.text)}</div></div>`).join(''):'<div class="empty">每日简报还没有接到这个页面。</div>';
+// 监测简报**不进 bundle，也不进首屏**。两个理由都是量出来的：
+//   ① projection() 会把参考件里没有的键静默剥掉（12-21 `aggregate` 就这么从线上
+//      消失，而版本号写着 1.6.0），而 validGojiBundle 硬写着三个键 —— 把它列为
+//      必需，第一次「参考件没跟上」就会把七个标签页整个判成不可用。它失效路径
+//      最多（要读两个仓库里的两张表），不该挂着别人的生死。
+//   ② 线上是**裸传**的（实测 content-length 41370，带 Accept-Encoding: gzip,br
+//      也没有 content-encoding 头），而它按窗口稳态约 118KB。塞进首屏那次
+//      Promise.all 会让整页渲染卡在它身上。
+// ⇒ 单独一次取数，**打开那一页才取**。代价写明：它的 freshness 因此不进
+//   allFresh（FRESH_EXPECT 仍是 17），它过期只由这一页自己的标签说。
+const MO_URL='feed/monitor.json';
+const MO_TITLE_MAX=40;           // 375px 窄屏一行约 18~20 个汉字，两行 ≈ 36~40
+const MO_MARKS=['bold','para','bullet'];
+let MO,MO_STATE='idle',MO_AT=0;  // MO: undefined=还没取 | {__err} | 数据
+const LAST={};                   // 监测晚到时要重画「数据源」那一行，所以存一份
+// 次序是硬的：**先 esc() 后换标记**，反过来会把 <strong> 自己转义掉。
+// 刻意不复用 md()：它是给短标签写的，拿一个标签渲染器去跑千字正文，
+// 意味着它哪天加个功能就会**悄悄改掉这一页的 HTML**。
+const moBold=s=>s.replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>');
+function moBody(text){
+ return String(text||'').split(/\n{2,}/).map(blk=>{
+  const parts=[];let txt=[],li=[];
+  const fT=()=>{if(txt.length){parts.push('<p class="mo-p">'+txt.join('<br>')+'</p>');txt=[]}};
+  const fL=()=>{if(li.length){parts.push('<ul class="mo-ul">'+li.join('')+'</ul>');li=[]}};
+  blk.split('\n').forEach(l=>{const b=/^- (.*)$/.exec(l);
+   if(b){fT();li.push('<li>'+moBold(esc(b[1]))+'</li>')}else{fL();txt.push(moBold(esc(l)))}});
+  fT();fL();return parts.join('');
+ }).join('');
 }
+function moPost(p,streams){
+ const lab=(streams&&streams[p.stream]&&streams[p.stream].label)||p.stream||'';
+ const d='<div class="d">'+esc(p.posted_date||p.date||'')
+   +(lab?'<span class="mo-sm">'+esc(lab)+'</span>':'')+'</div>';
+ const link=p.url?'<p class="mo-l"><a href="'+esc(p.url)
+   +'" target="_blank" rel="noopener noreferrer">逐字原文以币安广场那一页为准 \u2197</a></p>':'';
+ const unknown=(Array.isArray(p.marks)?p.marks:[]).filter(m=>MO_MARKS.indexOf(m)<0);
+ let why='';
+ if(p.text&&!unknown.length){
+  const body=moBody(p.text);
+  // 自检：渲染完还剩 ** ⇒ **我这个渲染器没看懂**（源格式那道白名单闸门在生产侧，
+  // 这里不建第二份）。宁可降级成首行，也不在公开页面上印一串裸星号。
+  if(body.indexOf('**')<0)return '<div class="step">'+d+'<div>'+body+link+'</div></div>';
+  why='这一篇本页没渲染干净，只显示首行';
+ }else if(unknown.length)why='有本页不认识的记号：'+unknown.join('、')+'，只显示首行';
+ // 全文那一截不单独渲染 title —— title 就是正文第一行，渲染两次就是重复。
+ // 所以截断只打到摘要这一截，而它们本来就只是一行索引。
+ const t=String(p.title||''),cut=t.length>MO_TITLE_MAX?t.slice(0,MO_TITLE_MAX)+'\u2026':t;
+ return '<div class="step">'+d+'<div><p class="mo-p">'+esc(cut)+'</p>'
+   +(why?'<p class="mo-w">'+esc('（'+why+'）')+'</p>':'')+link+'</div></div>';
+}
+// 「还没取」「取不到」「取到了而是空的」「取到了而旧了」是**四件事**。
+// 原来那个 getEditor 把前三件折成同一个 null，于是页面都说「还没接到这个页面」。
+const moFeedTag=()=>MO===undefined?tag('need','打开那一页时才取')
+ :(MO&&MO.__err)?tag('wait','取不到')
+ :dtag(MO&&MO.freshness?MO:(MO&&MO.as_of?{as_of:MO.as_of}:null));
+function monitor(m){
+ const box=$('posts'),tg=$('moTag');
+ if(!box)return;
+ if(m===undefined){if(tg)tg.innerHTML=tag('need','打开那一页时才取');
+  box.innerHTML='<div class="empty">打开这一页时才去取简报，稍候。</div>';return}
+ if(m&&m.__err){if(tg)tg.innerHTML=tag('wait','取不到');
+  box.innerHTML='<div class="empty">监测简报这一轮取不到（'+esc(m.__err)
+   +'）。<b>这不是「还没接」</b>——取数那一步失败了。</div>';return}
+ if(tg)tg.innerHTML=moFeedTag();
+ const ps=(m&&Array.isArray(m.posts))?m.posts:[];
+ const note=(m&&m.covers_note)?'<p class="lead">'+md(m.covers_note)+'</p>':'';
+ box.innerHTML=note+(ps.length?ps.map(p=>moPost(p,m&&m.streams)).join('')
+  :'<div class="empty">取到了，而这一轮没有帖子。</div>');
+}
+function moLoad(){
+ if(MO_STATE==='loading')return;
+ if(MO_STATE==='done'&&!(MO&&MO.__err))return;      // 每天一篇，成功过就不再取
+ if(Date.now()-MO_AT<30000)return;                  // 失败后最快 30 秒再试
+ MO_STATE='loading';MO_AT=Date.now();
+ fetch(MO_URL,{cache:'no-store'})
+  .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+  .then(j=>{MO=j;MO_STATE='done';moArrived()})
+  .catch(e=>{MO={__err:String((e&&e.message)||e)};MO_STATE='done';moArrived()});
+}
+function moArrived(){monitor(MO);
+ // 「数据源」那一行要跟着改，否则一个已经接上的源在表里一直写着「打开那一页时才取」。
+ // 重跑整支 edition 而不是只补那一格：它每轮从「不亮」重判，是幂等的，
+ // 而手写第二份补丁就是同一个集合写在两处。
+ if(LAST.mk)edition(LAST.mk,LAST.st,LAST.rs,LAST.cs);}
 
 $('princ').innerHTML=[['门槛先定','六个条件在看结果之前就写死，只算前瞻记录。'],['每个数写日期','快照会过期，每一块都标了数据日期和来源。'],['不给信号','这里只有研究读数，没有买卖建议，也没有跟单。'],['做不到就说做不到','缺数据的地方写「待接数据源」，不填估算值。']]
  .map(([t,d])=>`<div class="card"><p class="q">${esc(t)}</p><p style="margin:0">${esc(d)}</p></div>`).join('');
 const tabs=['today','consensus','strategies','research','monitor','bar','data'];
 const curTab=()=>{const h=location.hash.slice(1);return tabs.includes(h)?h:'today'};
-const show=()=>{const k=curTab();tabs.forEach(t=>$('t-'+t).classList.toggle('on',t===k));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+k));renderHero()};
+const show=()=>{const k=curTab();tabs.forEach(t=>$('t-'+t).classList.toggle('on',t===k));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+k));renderHero();if(k==='monitor')moLoad()};
 addEventListener('hashchange',show);show();
 const load=makeGojiFeedLoader('feed/bundle.json', fetch, async (b, current) => {
-  const [cs,mo]=await Promise.all([getEditor('consensus.json'),getEditor('monitor.json')]);
+  const cs=await getEditor('consensus.json');
   if(!current()) return;
   const {market:mk,strategies:st,research:rs}=b;
-  market(mk);strategies(st);research(rs);consensus(cs);monitor(mo);edition(mk,st,rs,cs,mo);
+  LAST.mk=mk;LAST.st=st;LAST.rs=rs;LAST.cs=cs;
+  market(mk);strategies(st);research(rs);consensus(cs);monitor(MO);edition(mk,st,rs,cs);
   HERO_STATE.mk=mk;HERO_STATE.st=st;HERO_STATE.loaded=true;renderHero();
   $('upd').setAttribute('data-feed-generated-at', b.generated_at);
   $('upd').setAttribute('data-feed-commit', b.commit);
 }, last => {
-  if(!last){market(null);strategies(null);research(null);edition(null,null,null,null,null);
+  if(!last){market(null);strategies(null);research(null);edition(null,null,null,null);
     HERO_STATE.mk=null;HERO_STATE.st=null;}
   HERO_STATE.loaded=true;renderHero();
   const e=$('stale');e.classList.add('on');
