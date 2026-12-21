@@ -1,16 +1,16 @@
 {
-  "schema_version": "1.6.0",
+  "schema_version": "1.7.0",
   "cadence": {
     "produce_minutes": 60,
     "mirror_minutes": 15,
     "delivery_floor_hours": 1.5,
     "note": "`produce_minutes` 是**生成侧**的节奏（每小时重写一次）。**投递那一跳不在这里**：它由部署方的定时器决定，我们看不见，所以端到端节奏是「这个数或更慢」。页面要写「多久一轮」请读这个字段，别写死。`delivery_floor_hours` 是我们给 `tolerance_hours` 设的地板，它假设投递那一跳不慢于一小时 —— 那个假设变了请告诉我们。"
   },
-  "generated_at": "2026-12-21T08:03:13Z",
+  "generated_at": "2026-12-21T16:41:16Z",
   "baseline": {
     "mode": "now",
-    "epoch": 1797840193,
-    "iso": "2026-12-21T08:03:13Z",
+    "epoch": 1797871276,
+    "iso": "2026-12-21T16:41:16Z",
     "host_role": "authority",
     "note": "本机即写入方，年龄按当前时刻算"
   },
@@ -18,11 +18,11 @@
     {
       "key": "flow_1m",
       "group": "orderflow",
-      "rows": 2088301,
+      "rows": 2088670,
       "freshness": {
-        "as_of": "2026-12-21T05:00:00Z",
-        "as_of_epoch": 1797829200,
-        "age_hours": 3.05,
+        "as_of": "2026-12-21T11:09:00Z",
+        "as_of_epoch": 1797851340,
+        "age_hours": 5.54,
         "is_stale": false,
         "tolerance_hours": 8.0,
         "baseline_mode": "now",
@@ -34,11 +34,11 @@
     {
       "key": "metrics_5m",
       "group": "orderflow",
-      "rows": 417525,
+      "rows": 417599,
       "freshness": {
-        "as_of": "2026-12-21T05:00:00Z",
-        "as_of_epoch": 1797829200,
-        "age_hours": 3.05,
+        "as_of": "2026-12-21T11:10:00Z",
+        "as_of_epoch": 1797851400,
+        "age_hours": 5.52,
         "is_stale": false,
         "tolerance_hours": 8.0,
         "baseline_mode": "now",
@@ -50,11 +50,11 @@
     {
       "key": "funding",
       "group": "orderflow",
-      "rows": 4351,
+      "rows": 4352,
       "freshness": {
-        "as_of": "2026-12-21T00:00:00Z",
-        "as_of_epoch": 1797811200,
-        "age_hours": 8.05,
+        "as_of": "2026-12-21T08:00:00Z",
+        "as_of_epoch": 1797840000,
+        "age_hours": 8.69,
         "is_stale": false,
         "tolerance_hours": 14.0,
         "baseline_mode": "now",
@@ -66,11 +66,11 @@
     {
       "key": "dvol_1h",
       "group": "orderflow",
-      "rows": 35556,
+      "rows": 35562,
       "freshness": {
-        "as_of": "2026-12-21T05:00:00Z",
-        "as_of_epoch": 1797829200,
-        "age_hours": 3.05,
+        "as_of": "2026-12-21T11:00:00Z",
+        "as_of_epoch": 1797850800,
+        "age_hours": 5.69,
         "is_stale": false,
         "tolerance_hours": 9.0,
         "baseline_mode": "now",
@@ -82,11 +82,11 @@
     {
       "key": "footprint_1h",
       "group": "orderflow",
-      "rows": 505932,
+      "rows": 506360,
       "freshness": {
-        "as_of": "2026-12-19T23:00:00Z",
-        "as_of_epoch": 1797721200,
-        "age_hours": 33.05,
+        "as_of": "2026-12-20T23:00:00Z",
+        "as_of_epoch": 1797807600,
+        "age_hours": 17.69,
         "is_stale": false,
         "tolerance_hours": 48.0,
         "baseline_mode": "now",
@@ -98,11 +98,11 @@
     {
       "key": "option_skew",
       "group": "orderflow",
-      "rows": 9744,
+      "rows": 9778,
       "freshness": {
-        "as_of": "2026-12-21T07:45:00Z",
-        "as_of_epoch": 1797839100,
-        "age_hours": 0.3,
+        "as_of": "2026-12-21T16:30:00Z",
+        "as_of_epoch": 1797870600,
+        "age_hours": 0.19,
         "is_stale": false,
         "tolerance_hours": 2.0,
         "baseline_mode": "now",
@@ -114,11 +114,11 @@
     {
       "key": "market_watch",
       "group": "orderflow",
-      "rows": 8480,
+      "rows": 8514,
       "freshness": {
-        "as_of": "2026-12-21T07:45:00Z",
-        "as_of_epoch": 1797839100,
-        "age_hours": 0.3,
+        "as_of": "2026-12-21T16:30:00Z",
+        "as_of_epoch": 1797870600,
+        "age_hours": 0.19,
         "is_stale": false,
         "tolerance_hours": 2.0,
         "baseline_mode": "now",
@@ -130,11 +130,11 @@
     {
       "key": "macro_1d",
       "group": "macro",
-      "rows": 15542,
+      "rows": 15544,
       "freshness": {
-        "as_of": "2026-12-20T05:00:00Z",
-        "as_of_epoch": 1797742800,
-        "age_hours": 27.05,
+        "as_of": "2026-12-21T05:00:00Z",
+        "as_of_epoch": 1797829200,
+        "age_hours": 11.69,
         "is_stale": false,
         "tolerance_hours": 132.0,
         "baseline_mode": "now",
@@ -150,7 +150,7 @@
       "freshness": {
         "as_of": "2026-12-18T00:00:00Z",
         "as_of_epoch": 1797552000,
-        "age_hours": 80.05,
+        "age_hours": 88.69,
         "is_stale": false,
         "tolerance_hours": 132.0,
         "baseline_mode": "now",
@@ -166,7 +166,7 @@
       "freshness": {
         "as_of": "2026-12-20T00:00:00Z",
         "as_of_epoch": 1797724800,
-        "age_hours": 32.05,
+        "age_hours": 40.69,
         "is_stale": false,
         "tolerance_hours": 72.0,
         "baseline_mode": "now",
@@ -182,7 +182,7 @@
       "freshness": {
         "as_of": "2026-12-21T02:00:00Z",
         "as_of_epoch": 1797818400,
-        "age_hours": 6.05,
+        "age_hours": 14.69,
         "is_stale": false,
         "tolerance_hours": 72.0,
         "baseline_mode": "now",
@@ -194,6 +194,82 @@
   ],
   "data_layers_note": "`fresh` 是「这张表在容忍内」。容忍各不相同（一把尺子量不了四张表），所以别拿一个阈值重算；`is_stale=null` = 取不到，**不是**「新鲜」。",
   "research_log": [
+    {
+      "date": "2026-12-21",
+      "line": "修：每小时那条路径没写 monitor.json，而 FILES 含着它 ⇒ publish 当场失败"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "行业监测：把币安广场那两篇接进展示站契约（新增 monitor.json，v1.7.0）"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "展示站数据：2026-12-21T16:12:07Z"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "Readouts snapshot 2026-12-21"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "更正：那个 freshness 覆盖数没带分母，于是它和消费侧的读数长得像一处矛盾"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "版本号会和内容分家，而分家的方向是**版本号更新、内容更旧**"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "记：相位是第三个参数，而「缩间隔」比「改了告诉我们」好；外加一处余量算错的更正"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "展示站数据：2026-12-21T15:12:08Z"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "展示站数据：2026-12-21T14:12:09Z"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "Readouts snapshot 2026-12-21"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "展示站数据：2026-12-21T13:12:08Z"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "展示站数据：2026-12-21T12:12:08Z"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "Readouts snapshot 2026-12-21"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "展示站数据：2026-12-21T11:12:08Z"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "展示站数据：2026-12-21T10:12:07Z"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "Readouts snapshot 2026-12-21"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "展示站数据：2026-12-21T09:12:07Z"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "展示站数据：2026-12-21T08:12:08Z"
+    },
+    {
+      "date": "2026-12-21",
+      "line": "展示站数据：2026-12-21T08:03:20Z"
+    },
     {
       "date": "2026-12-21",
       "line": "契约 1.6.0：`cadence` 字段，外加一处**我的余量算错了**，而相位那一条比数字值钱"
@@ -277,82 +353,6 @@
     {
       "date": "2026-12-21",
       "line": "展示站契约 1.5.0：全网聚合块，而三个口径里**两个「差了几倍」指向的是没坏的东西**"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "Readouts snapshot 2026-12-21"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "源健康第⑤把尺子：部署读数 + 「新判据出生在『不知道』那一档」"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "源健康：带闸门的源改判「闸门之前的候选数」，而五个 kind 的容忍是从分布中间取的"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "展示站数据：2026-12-21T05:12:09Z"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "carry 的正常解仓路径：它不是第二条平仓路径，是把时限从哨兵拉回现在"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "出场腿 post-only：而要的是「挂单 **且** 次序对」，单独做前一半会造出裸空"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "展示站数据：2026-12-21T04:12:08Z"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "deploy_drift 在说「两台一致」而它一个路径都没探到"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "Readouts snapshot 2026-12-21"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "展示站数据：2026-12-21T03:12:08Z"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "展示站数据：2026-12-21T02:12:08Z"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "Readouts snapshot 2026-12-21"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "展示站数据：2026-12-21T01:12:10Z"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "展示站数据：2026-12-21T00:12:08Z"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "Readouts snapshot 2026-12-21"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "展示站数据：2026-12-20T23:12:08Z"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "展示站数据：2026-12-20T22:12:08Z"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "Readouts snapshot 2026-12-21"
-    },
-    {
-      "date": "2026-12-21",
-      "line": "展示站数据：2026-12-20T21:12:07Z"
     }
   ],
   "research_log_dropped": 0,

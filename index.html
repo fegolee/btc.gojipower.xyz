@@ -351,7 +351,10 @@ const fr=b=>(b&&b.freshness)||null;
 // 1.5 多了 market.aggregate ⇒ 17。查不到的版本一律报「还没核过」。
 // 1.6 加了 `cadence`，而它**不带 freshness** ⇒ 仍是 17。这是量出来的，
 // 不是「加的是顶层键所以大概没变」—— 那种推断正是这张表要防的东西。
-const FRESH_EXPECT={'1.4':16,'1.5':17,'1.6':17};
+// 1.7 把监测简报拆成**另一个文件**（feed/monitor.json，不在 bundle 里），
+// 三份自己的块一个没加 ⇒ 仍是 17。**量出来的**：对镜像上 1.7.0 那三份逐块数过
+// （market 4 + strategies 2 + research 11）。
+const FRESH_EXPECT={'1.4':16,'1.5':17,'1.6':17,'1.7':17};
 const allFresh=d=>{const out=[];
   (function w(o,dep,path){ if(!o||typeof o!=='object'||dep>6)return;
     if(Array.isArray(o)){o.forEach((v,i)=>w(v,dep+1,path+'['+i+']'));return}
@@ -866,6 +869,12 @@ function moPost(p,streams){
    +'" target="_blank" rel="noopener noreferrer">逐字原文以币安广场那一页为准 \u2197</a></p>':'';
  const unknown=(Array.isArray(p.marks)?p.marks:[]).filter(m=>MO_MARKS.indexOf(m)<0);
  let why='';
+ // **「只有索引」和「正文被拦下了」是两件事**，而它们在页面上会长得一模一样：
+ // 两者都是「标题 + 链接」。detail=full 却没有 text ⇒ 生产侧的脱敏扫描拦了它
+ // （`text_omitted`），要说出来 —— 不说的话，一条被拦的帖子看起来就像一条
+ // 十天前的旧索引。（而 detail 读不到时退回按 text 推，旧文件也能渲染。）
+ if(p.text_omitted)why='这一篇的正文被生产侧的脱敏扫描拦下了：'+p.text_omitted+'，只留标题';
+ else if(!p.text&&String(p.detail||'')==='full')why='这一篇标着有正文而正文没给过来，只留标题';
  if(p.text&&!unknown.length){
   const body=moBody(p.text);
   // 自检：渲染完还剩 ** ⇒ **我这个渲染器没看懂**（源格式那道白名单闸门在生产侧，
