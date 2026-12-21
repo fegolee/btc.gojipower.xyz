@@ -9,3 +9,6 @@ deploy.env
 
 # 数据同步配置（数据仓库地址不进仓库）
 feed.env
+
+# bundle_pack.publish() 每轮都会建的锁文件（运行时产物，不是源码）
+feed/.publish.lock

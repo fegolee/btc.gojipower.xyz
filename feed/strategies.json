@@ -1,10 +1,10 @@
 {
-  "schema_version": "1.4.0",
-  "generated_at": "2026-12-20T18:42:37Z",
+  "schema_version": "1.5.0",
+  "generated_at": "2026-12-21T06:12:01Z",
   "baseline": {
     "mode": "now",
-    "epoch": 1797792150,
-    "iso": "2026-12-20T18:42:30Z",
+    "epoch": 1797833521,
+    "iso": "2026-12-21T06:12:01Z",
     "host_role": "authority",
     "note": "本机即写入方，年龄按当前时刻算"
   },
@@ -18,7 +18,7 @@
     "freshness": {
       "as_of": "2026-12-20T10:00:00Z",
       "as_of_epoch": 1797760800,
-      "age_hours": 8.71,
+      "age_hours": 20.2,
       "is_stale": false,
       "tolerance_hours": 48.0,
       "baseline_mode": "now",
@@ -1272,9 +1272,30 @@
           {
             "t": 1797782400,
             "o": 46360.7,
-            "h": 46598.0,
+            "h": 46832.0,
             "l": 46306.5,
-            "c": 46570.4
+            "c": 46732.2
+          },
+          {
+            "t": 1797786000,
+            "o": 46732.2,
+            "h": 46864.4,
+            "l": 46640.5,
+            "c": 46700.7
+          },
+          {
+            "t": 1797789600,
+            "o": 46700.7,
+            "h": 46982.6,
+            "l": 46662.4,
+            "c": 46850.6
+          },
+          {
+            "t": 1797793200,
+            "o": 46850.6,
+            "h": 46935.0,
+            "l": 46804.0,
+            "c": 46852.7
           }
         ],
         "gaps": []
@@ -1382,9 +1403,30 @@
           {
             "t": 1797782400,
             "o": 46360.7,
-            "h": 46598.0,
+            "h": 46832.0,
             "l": 46306.5,
-            "c": 46570.4
+            "c": 46732.2
+          },
+          {
+            "t": 1797786000,
+            "o": 46732.2,
+            "h": 46864.4,
+            "l": 46640.5,
+            "c": 46700.7
+          },
+          {
+            "t": 1797789600,
+            "o": 46700.7,
+            "h": 46982.6,
+            "l": 46662.4,
+            "c": 46850.6
+          },
+          {
+            "t": 1797793200,
+            "o": 46850.6,
+            "h": 46935.0,
+            "l": 46804.0,
+            "c": 46852.7
           }
         ],
         "gaps": []
@@ -1683,9 +1725,9 @@
     "label": "实测为正，闸门未开",
     "source": "资金费结算序列（8 小时一期）",
     "freshness": {
-      "as_of": "2026-12-20T16:00:00Z",
-      "as_of_epoch": 1797782400,
-      "age_hours": 2.71,
+      "as_of": "2026-12-21T00:00:00Z",
+      "as_of_epoch": 1797811200,
+      "age_hours": 6.2,
       "is_stale": false,
       "tolerance_hours": 14.0,
       "baseline_mode": "now",
@@ -1695,33 +1737,33 @@
     "windows": [
       {
         "window": "全历史",
-        "periods": 4350,
-        "cumulative_pct": 28.231,
+        "periods": 4351,
+        "cumulative_pct": 28.236,
         "annualized_pct": 7.106
       },
       {
         "window": "365 天",
         "periods": 1096,
-        "cumulative_pct": 3.487,
-        "annualized_pct": 3.484
+        "cumulative_pct": 3.485,
+        "annualized_pct": 3.482
       },
       {
         "window": "180 天",
         "periods": 541,
-        "cumulative_pct": 2.803,
-        "annualized_pct": 5.673
+        "cumulative_pct": 2.81,
+        "annualized_pct": 5.687
       },
       {
         "window": "90 天",
         "periods": 271,
-        "cumulative_pct": 1.169,
-        "annualized_pct": 4.723
+        "cumulative_pct": 1.168,
+        "annualized_pct": 4.721
       },
       {
         "window": "30 天",
         "periods": 91,
-        "cumulative_pct": 0.314,
-        "annualized_pct": 3.781
+        "cumulative_pct": 0.317,
+        "annualized_pct": 3.811
       }
     ],
     "note": "名义口径。每 1 元名义要约 1.655 元本金（现货与合约是两个独立钱包，现货腿不给永续腿做保证金），所以按**本金**口径要再除以 1.655。与杠杆无关的收益/回撤比两个口径相同。"

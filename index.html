@@ -340,6 +340,10 @@ const fr=b=>(b&&b.freshness)||null;
 // 是个**数组**、11 层各有各的容忍（8/14/9/48/2/132/72h）——它们一个都没进过判断。
 // 所以这里递归收集，**层级和数组都要走进去**：一个嵌在里面的块过期了，
 // 顶栏不响，而那一块自己的标签在折叠区里没人看见。
+// 三份齐全时 allFresh 该收到几块。**量出来的，不是记的**：
+// 1.4 → market 3（顶层 + orderflow + orderflow.depth）+ strategies 2 + research 11 = 16；
+// 1.5 多了 market.aggregate ⇒ 17。查不到的版本一律报「还没核过」。
+const FRESH_EXPECT={'1.4':16,'1.5':17};
 const allFresh=d=>{const out=[];
   (function w(o,dep,path){ if(!o||typeof o!=='object'||dep>6)return;
     if(Array.isArray(o)){o.forEach((v,i)=>w(v,dep+1,path+'['+i+']'));return}
@@ -470,7 +474,13 @@ function edition(mk,st,rs,cs,mo){
  if(fn){const nL=(rs&&rs.data_layers&&rs.data_layers.length)||0;
    fn.textContent='新鲜度判据这一轮覆盖 '+fresh.length+' 个块：其中研究分层 '+nL+' 层'
      +(nL?'（各有各的容忍）':'（这一轮没读到）')+'，其余来自市场与策略两份（含嵌在订单流里的盘口深度）。'
-     +'三份齐全时这个数是 16；齐全而变小，就是遍历漏了东西。';}
+     +(function(){var mj=String((mk&&mk.schema_version)||'').split('.').slice(0,2).join('.'),
+         e=FRESH_EXPECT[mj];
+       // **不写死一个数**：它随契约变（1.4 是 16，1.5 多了 aggregate 那一块 ⇒ 17）。
+       // 查不到这个版本就说「还没核过」，而不是印一个过期的数 ——
+       // 一个坐在「当前事实」位置上的旧数，和那两处已经修过的 bug 同形。
+       return e?'三份齐全时，契约 '+mj+' 下这个数应当是 '+e+'；齐全而变小，就是遍历漏了东西。'
+         :'契约 '+(mj||'（未知）')+' 下这个数该是多少还没核过，所以这里只报实测值。'})();}
  const snaps=[mk,st,rs].map(snapOf).filter(Boolean);
  const snapLine=snaps.length?('**这一份数据由只读副本生成，不是权威机**（`host_role: '
    +esc(snaps[0].host_role||'replica')+'`），数据截至 '+esc(snaps[0].iso||'未知')
@@ -609,9 +619,14 @@ const stamp=s=>{const a=day(s),b=hm(s);return a?(b?a+' '+b:a):null};
 const usdC=v=>v==null?'—':(Math.abs(v)>=1e9?'$'+(v/1e9).toFixed(2)+'B'
   :Math.abs(v)>=1e6?'$'+(v/1e6).toFixed(1)+'M':'$'+num(v,0));
 // 一个格子。need=true 时 v 是一句话而不是一个数，字号另算（.need）
+// 标签与小字里装的是**生产方的文案**，而它带 Markdown 记号：
+// `orderflow.funding.scope` 是「…——**不是聚合**」、`liquidation_24h.scope` 里有
+// `` `All` 行 ``。用 esc 的话那些星号和反引号会原样印在页面上（两处都实测到了）。
+// 这一页别处（heroN / carryN / research_log）本来就为这件事用 md()。
+// md() 是**先 esc 再加标记**，所以注入仍然挡得住 —— 换完重验过一遍。
 const tile=(v,l,s2,need,color)=>`<div class="kpi${need?' need':''}">`
   +`<div class="v"${color?` style="color:${color}"`:''}>${v}</div>`
-  +`<div class="l">${esc(l)}</div>`+(s2?`<div class="s">${esc(s2)}</div>`:'')+`</div>`;
+  +`<div class="l">${md(l)}</div>`+(s2?`<div class="s">${md(s2)}</div>`:'')+`</div>`;
 
 function heroLoading(){
  return {cls:'slim',html:`<div><p class="ey"><s>//</s> BTC 永续合约 · 前瞻研究记录</p>
@@ -664,24 +679,36 @@ function heroToday(){
 
  const T=[];
 
- // ① 多空比例。两个源量的不是一件事（CoinGlass 是持仓量占比，币安回退的
- //    globalLongShortAccountRatio 是**账户数**占比），所以 basis 必须跟着印；
- //    生产方没给 basis 就只说「口径未标」，**不替它猜一个**。
- const ls=ag&&ag.long_short;
- if(ls&&ls.long_pct!=null&&ls.short_pct!=null){
+ // ① 多空比例。**全网那个在契约里是 null，而那是刻意的**：CoinGlass v2 的
+ //    持仓量占比在生产侧 24h 内 287 次全部 500，于是每轮都回退到币安的**人数**
+ //    多空比。一个单家的数摆在叫 `aggregate` 的块里，渲染侧按块名读就会印成
+ //    「全网多空比例」，**而那一步不报错** —— 所以生产方把能拿到的那个挪进了
+ //    `single_exchange`，自带 basis 与 scope。
+ //    用户 2026-12-21 定：这种情况印单交易所那个数，**而标明口径**。
+ //    闸门：**没有 basis 或 scope 就不印数**。我被要求按它们标注，拿不到标签时
+ //    只能自己编一个 —— 而编出来的标签和真的长得一模一样。
+ const se=ag&&ag.single_exchange, ls=(se&&se.long_short)||(ag&&ag.long_short)||null;
+ const SRC={binance:'币安',coinglass:'CoinGlass',okx:'OKX'};
+ if(ls&&ls.long_pct!=null&&ls.short_pct!=null&&ls.basis&&ls.scope){
+  // 标签逐字从它给的字段拼，不写死「币安」也不写死「人数」——
+  // 哪天 basis 换成持仓量占比，这一行会跟着变，不会继续说一个旧口径
+  const who=SRC[String(ls.source||'').toLowerCase()]||ls.source||'单一交易所';
   T.push(tile(esc(Number(ls.long_pct).toFixed(1))+' / '+esc(Number(ls.short_pct).toFixed(1)),
-    '多 / 空 占比 %',
-    [ls.basis||'口径未标',ls.window,ls.source].filter(Boolean).join(' · ')));
+    '多 / 空 · '+who+String(ls.basis).split('（')[0],
+    [ls.basis,ls.scope,ls.window].filter(Boolean).join(' · ')
+      +(ag&&ag.long_short===null?'；全网持仓量口径数据源取不到':'')));
  }else{
-  T.push(tile(NEED,'全网多空比例','契约里还没有这个字段，已向生产方要',true));
+  T.push(tile(NEED,'多空比例',
+    !ag?'契约里还没有这个字段，已向生产方要'
+    :(ls&&ls.long_pct!=null)?'这一轮没给口径（basis / scope），所以不印没有标签的数'
+    :'这一轮没取到；全网持仓量口径在源头就取不到',true));
  }
 
  // ② 未平仓合约。优先全网聚合；没有就印单交易所那个，**而且把 scope 印在旁边**
  //    —— 它不是全网数的估算，是另一个真实的量，标清楚就能用。
  const oi=o.open_interest;
  if(ag&&ag.open_interest_usd!=null){
-  T.push(tile(usdC(ag.open_interest_usd),'未平仓合约 · 全网',
-    [ag.scope,ag.source].filter(Boolean).join(' · ')));
+  T.push(tile(usdC(ag.open_interest_usd),'未平仓合约 · 全网',ag.scope||''));
  }else if(oi&&oi.usd_notional!=null){
   T.push(tile(usdC(oi.usd_notional),'未平仓合约 · 单一交易所',
     `${num(oi.btc,0)} BTC；24h ${pct(oi.change_24h_pct)}；${oi.scope||''}。全网合计待接`));
@@ -694,17 +721,22 @@ function heroToday(){
  const lq=ag&&ag.liquidation_24h;
  if(lq&&lq.total_usd!=null){
   T.push(tile(usdC(lq.total_usd),`爆仓合计 · 过去 ${esc(lq.window_hours||24)}h`,
-    `多 ${usdC(lq.long_usd)} / 空 ${usdC(lq.short_usd)}`+(lq.source?' · '+lq.source:'')));
+    `多 ${usdC(lq.long_usd)} / 空 ${usdC(lq.short_usd)}`
+    +(lq.scope?' · '+lq.scope:'')+(lq.exchanges_n?' · '+lq.exchanges_n+' 家':'')));
  }else{
   T.push(tile(NEED,'24h 多空爆仓','契约里还没有这个字段，已向生产方要',true));
  }
 
  // ④ 资金费率。**带周期的量必须连区间印**：裸的 0.0050% 读不出是一期还是一年，
  //    本仓库为这件事付过代价（同一个字段两个源一个分数一个百分数，错 100 倍）。
- const agf=ag&&ag.funding, f=agf||o.funding;
+ // 1.5.0 起聚合与单家那两份**都自带 `scope`**，所以口径一律读它
+ // —— 我原来写死的那句「币安单一交易所，不是聚合」是在契约还没有这个字段时
+ // 顶着用的，现在它有了，写死的那份就会和数据各自漂。
+ const agf=ag&&ag.funding, f=agf||o.funding, W={oi_weighted:'OI 加权'};
  if(f&&f.rate_pct_per_8h!=null){
+  const sc=f.scope||(agf?'聚合':'币安单一交易所，不是聚合');
   T.push(tile(pct(f.rate_pct_per_8h,4),'资金费率 / 每 8 小时',
-    `年化 ${pct(f.annualized_pct,2)}；`+(agf?(f.weighting||'聚合'):'币安单一交易所，不是聚合'),
+    `年化 ${pct(f.annualized_pct,2)}；`+(f.weighting?(W[f.weighting]||f.weighting)+' · ':'')+sc,
     false,f.rate_pct_per_8h<0?'var(--cy)':''));
  }else{
   T.push(tile(NEED,'资金费率',null,true));
@@ -724,7 +756,8 @@ function heroToday(){
    <p class="lead" style="margin-bottom:10px">${esc(at?'截至 '+at+' 的快照':'时刻未标')}，每小时一轮，<b>不是实时报价</b>。</p>
    <div class="mkt">${T.join('')}</div>
    <p class="note">每个数都标了自己的口径与来源：<b>「全网」和「单一交易所」不是同一个数</b>，
-   本站不混用，也不拿其中一个去冒充另一个。取不到的那些写「${NEED}」，不填估算值。</p>
+   本站不混用，也不拿其中一个去冒充另一个。取不到的那些写「${NEED}」，不填估算值。${
+     ag&&ag.source?' 聚合那几个数来自 '+esc(ag.source)+'。':''}</p>
   </div>`};
 }
 
