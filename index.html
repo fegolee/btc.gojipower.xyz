@@ -474,17 +474,35 @@ function edition(mk,st,rs,cs,mo){
  // 所以按版本查表（1.7 → 17）会在线上**恒报缺 1**，而恒假比恒真贵：恒真让整句话
  // 失去信号，恒假每一轮都要花一次判断去排除它，**而它骗人的方式恰好是
  // 「你的遍历漏了东西」—— 最敏感的那一句**。
- // → 期望由**这一份里真的有什么**算出来：固定的 5 块（市场的 macro / orderflow /
- //   orderflow.depth + 策略的 primary / carry）+ 聚合在不在 + 研究分层当期层数。
- //   于是「发布端少发一块」不报警，而「遍历少走一块」照样报 —— 这两件事要分得开。
- if(fn){const nL=(rs&&rs.data_layers&&rs.data_layers.length)||0;
-   const whole=!!(mk&&st&&rs), hasAg=!!(mk&&mk.aggregate), exp=whole?(3+(hasAg?1:0)+2+nL):null;
+ // → 期望由**这一份里真的有什么**算出来：逐个具名位置问「这一块在不在」，
+ //   而不是记一个总数。
+ //
+ // ⚠ 第一版只把**聚合**做成了动态的，另外几块仍写死成常数 5。当天下午生产方又把
+ //   `orderflow.depth` 整块撤成 null ⇒ 实际 16 块，而那个式子仍算 17
+ //   ⇒ **它会印「对不上就是遍历漏了东西」，而遍历没漏，是发布端少发了一块。**
+ //   正是这张表要防的那种假报，只是这次咬在我自己身上：
+ //   **我把当时在动的那一个改成了动态的，把当时没动的那几个留成了常数。**
+ // → 通则：一个「该有几个」的期望，**每一项都要问一遍「它在不在」**；
+ //   只要还有一项是常数，它就会在那一项变动的那天说谎。
+ const blk=x=>(x&&typeof x==='object'&&x.freshness)?1:0;   // 这一块在不在（且自带 freshness）
+ if(fn){const L=(rs&&rs.data_layers)||[], nL=L.length;
+   const whole=!!(mk&&st&&rs);
+   const o=mk&&mk.orderflow;
+   const exp=whole?(blk(mk.macro)+blk(o)+blk(o&&o.depth)+blk(mk.aggregate)
+                    +blk(st.primary)+blk(st.carry)
+                    +L.filter(l=>l&&l.freshness).length):null;
+   const gone=whole?[[mk.aggregate,'聚合'],[o&&o.depth,'盘口深度']]
+     .filter(([v,])=>!blk(v)).map(([,n])=>n):[];
    fn.textContent='新鲜度判据这一轮覆盖 '+fresh.length+' 个块：其中研究分层 '+nL+' 层'
-     +(nL?'（各有各的容忍）':'（这一轮没读到）')+'，其余来自市场与策略两份（含嵌在订单流里的盘口深度）。'
+     +(nL?'（各有各的容忍）':'（这一轮没读到）')+'，其余来自市场与策略两份'
+     // 这句括号原来写死「含嵌在订单流里的盘口深度」，而那一块现在可能根本没发布
+     // —— **一句坐在「当前事实」位置上、内容却是别的时候的话**，和上面那个期望
+     // 同一个毛病。所以它也要跟着当期数据走。
+     +(blk(o&&o.depth)?'（含嵌在订单流里的盘口深度）':'')+'。'
      +(whole
-       ?'按这一份里真的有什么算，该是 '+exp+' 块（市场 3 + 策略 2 + 研究分层 '+nL
-         +(hasAg?' + 聚合 1':'')+'）；对不上就是遍历漏了东西。'
-         +(hasAg?'':'聚合那一块这一轮没有发布，所以它不算在内 —— 未发布不是漏检。')
+       ?'按这一份里真的有什么算，该是 '+exp+' 块；比它少就是遍历漏了东西，比它多说明'
+         +'生产方新加了一块、这张清单该跟上。'
+         +(gone.length?'（'+gone.join('、')+'这一轮没有发布，所以不算在内 —— 未发布不是漏检。）':'')
        :'三份没齐，所以这一轮不下「该是几块」的断言。');}
  const snaps=[mk,st,rs].map(snapOf).filter(Boolean);
  const snapLine=snaps.length?('**这一份数据由只读副本生成，不是权威机**（`host_role: '
