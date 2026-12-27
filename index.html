@@ -547,14 +547,20 @@ function market(m){
  // **闸门判的是「有没有值」，不是「有没有这个块」**：生产方把这一块的数撤下时
  // 键一个没删、值全成了 null，而 `null/1e6` 是 **0** —— 屏幕上会印出
  // 「买 $0.0M / 卖 $0.0M」和「0 家现货」，**一句关于市场的假话**。
- // 它自己的 `note` 就写着「空值是『不发布』，不是取数失败，也不是 0」。
+ // 它自己的 note 就写着「空值是『不发布』，不是取数失败，也不是 0」。
+ //
+ // **而那句 note 的位置在 2026-12-28 当天搬过一次**：撤下的形状先是「块留着、里面
+ // 置空」（note 在 `depth.note`），几十分钟后改成「整块 null」（note 搬到
+ // `orderflow.depth_note`）—— 后者让旧代码退回「—」而不是印 0，是对的方向。
+ // 两处都读：`depth` 整块为 null 时 `o.depth&&o.depth.note` 取不到，
+ // 而那正是现在的形状。**顺序是新的在前**，老的只作为它搬回去时的兜底。
  const dep=!!(o&&o.depth&&o.depth.bid_usd!=null&&o.depth.ask_usd!=null);
  $('flow').innerHTML=!o?'<div class="empty">订单流还没接到这个页面。</div>':[
   ['资金费率',o.funding?pct(o.funding.rate_pct_per_8h,4)+' / 8h':'—',o.funding?`年化 ${pct(o.funding.annualized_pct)}；24h 变化 ${pct(o.funding.change_24h_pp,3)}`:''],
   ['持仓量',o.open_interest?num(o.open_interest.btc,0)+' BTC':'—',o.open_interest?`名义 $${(o.open_interest.usd_notional/1e9).toFixed(2)}B；24h ${pct(o.open_interest.change_24h_pct)}；${esc(o.open_interest.scope||'')}`:''],
   ['盘口深度',dep?`买 $${(o.depth.bid_usd/1e6).toFixed(1)}M / 卖 $${(o.depth.ask_usd/1e6).toFixed(1)}M`:NEED,
    dep?`${esc(o.depth.interval)} 粒度，±${esc(o.depth.range_pct)}%，${(o.depth.exchanges||[]).length} 家现货`
-      :esc((o.depth&&o.depth.note)||'这一轮没有这个数')],
+      :esc(o.depth_note||(o.depth&&o.depth.note)||'这一轮没有这个数')],
   ['现价与基差',o.price_usd?'$'+num(o.price_usd,0):'—',o.basis_pct==null?'':`基差 ${pct(o.basis_pct,4)}；状态 ${esc(o.regime||'')}`]
  ].map(x=>`<div class="card"><p class="q">${esc(x[0])}</p><p class="big">${esc(x[1])}</p><p class="note" style="margin:0">${esc(x[2])}</p></div>`).join('');
 }
