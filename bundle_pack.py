@@ -1,4 +1,4 @@
-import argparse, datetime as dt, fcntl, json, math, os, re, tempfile
+import argparse, datetime as dt, fcntl, json, math, os, re, sys, tempfile
 from pathlib import Path
 FILES=('market','strategies','research')
 REV=re.compile(r'[0-9a-f]{40}\Z')
@@ -40,6 +40,84 @@ def projection(v,samples,depth=0):
   if v and not sample: die('unapproved nonempty array')
   return [projection(x,sample,depth+1) for x in v]
  die('unsupported field')
+# —— 行业监测简报的**公开投影** ——————————————————————————————————
+# 部署方 2026-12-22 的验收意见：公开版先**仅保留获准公开的标题、发帖日期和原文链接**；
+# 不带正文、内部备注或未知字段；原文链接只允许 HTTPS 与明确获准的来源域名。
+#
+# 为什么是一张**写死的白名单**，而不是像 bundle 那样拿参考件做投影：
+# 参考件那条路是「照着上一版的形状放行」，而上一版的形状**里面就有正文**
+# —— 拿它来投影只会把正文原样放出去。这里要的恰好相反：**列出允许的，其余一律丢。**
+#
+# 为什么丢在**装入这一步**，而不是靠页面不渲染：
+# 页面不渲染正文，不等于正文没发布 —— 文件就摆在 web 根目录下，谁都下得到。
+# 所以未获准的正文**不许落进 feed/**，而这一步是唯一拦得住它的地方。
+#
+# 丢掉清单外的字段是**静默的**，所以它必须被数出来：计数进文件（`upstream_keys_dropped`），
+# 名字印到 stderr 给运维看。「静默跳过」和「没有可丢的」要分得开。
+MON_TOP=('schema_version','generated_at','as_of','source','deny_scanned')
+MON_FRESH=('as_of','as_of_epoch','age_hours','is_stale','tolerance_hours','baseline_mode','baseline')
+MON_POST=('posted_date','stream','title','url')
+MON_STREAM=('label','covers','posted_at_utc','available','n')
+MON_HOSTS=('binance.com','www.binance.com')
+MON_DATE=re.compile(r'\d{4}-\d\d-\d\d\Z')
+MON_URL=re.compile(r'https://([a-z0-9.-]+)/[^\s"<>]*\Z')
+MON_NOTE=('这一份是**公开投影**：只保留标题、发帖日期与原文链接。'
+          '正文、内部备注与清单外的字段都不在这里，逐字原文看 `url` 那一页。')
+def _mon_scalar(v,limit=500):
+ if v is None: return None
+ if type(v) is bool: return v
+ if type(v) is str:
+  if len(v)>limit or SECRET.search(v): die('monitor: unapproved text')
+  return v
+ if type(v) in (int,float):
+  if not math.isfinite(v) or abs(v)>1e18: die('monitor: invalid number')
+  return v
+ die('monitor: unsupported field')
+def _mon_title(t):
+ # 标题过长 / 命中保密扫描时**丢这一条并计数**，不要整次拒装：
+ # 整次拒装会让这条线卡在上一份上，而卡住的原因只是上游某一条标题反常。
+ if type(t) is not str: return None
+ t=t.strip()
+ if not t or len(t)>300 or SECRET.search(t): return None
+ return t
+def monitor_public(d,now):
+ if type(d) is not dict: die('monitor: not an object')
+ if type(d.get('schema_version')) is not str or not re.fullmatch(r'1\.\d+\.\d+',d['schema_version']): die('monitor: unsupported schema')
+ if stamp(d.get('generated_at'))>now+dt.timedelta(minutes=2): die('monitor: future generation')
+ stamp(d.get('as_of'))
+ if type(d.get('posts')) is not list: die('monitor: missing posts')
+ if len(d['posts'])>2000: die('monitor: too many posts')
+ if type(d.get('streams')) is not dict: die('monitor: missing streams')
+ if type(d.get('freshness')) is not dict: die('monitor: missing freshness')
+ out={k:_mon_scalar(d[k]) for k in MON_TOP if k in d}
+ out['freshness']={k:_mon_scalar(d['freshness'][k]) for k in MON_FRESH if k in d['freshness']}
+ out['streams']={}
+ for name,st in d['streams'].items():
+  if type(name) is not str or not re.fullmatch(r'[a-z0-9_]{1,16}',name): die('monitor: bad stream name')
+  if type(st) is not dict: die('monitor: bad stream')
+  out['streams'][name]={k:_mon_scalar(st[k]) for k in MON_STREAM if k in st}
+ posts=[];no_title=0;bad_date=0;no_link=0;unknown=set()
+ for q in d['posts']:
+  if type(q) is not dict: die('monitor: bad post')
+  unknown|={k for k in q if k not in MON_POST}
+  if not MON_DATE.fullmatch(str(q.get('posted_date') or '')): bad_date+=1; continue
+  t=_mon_title(q.get('title'))
+  if t is None: no_title+=1; continue
+  o={'posted_date':q['posted_date'],'title':t}
+  s=q.get('stream')
+  if type(s) is str and s in out['streams']: o['stream']=s
+  u=q.get('url'); m=MON_URL.fullmatch(u) if type(u) is str and len(u)<=500 else None
+  if m and m.group(1) in MON_HOSTS: o['url']=u
+  else: no_link+=1
+  posts.append(o)
+ out['posts']=posts
+ out['posts_n']=len(posts)
+ out['posts_dropped_no_title']=no_title
+ out['posts_dropped_bad_date']=bad_date
+ out['posts_without_link']=no_link
+ out['upstream_keys_dropped']=len(unknown)
+ out['public_note']=MON_NOTE
+ return out,sorted(unknown)
 def pack(src,reference,rev,now):
  if not REV.fullmatch(rev): die('invalid commit')
  data={k:projection(load(src/(k+'.json')),[load(reference/(k+'.json'))]) for k in FILES}
@@ -81,6 +159,20 @@ def _publish(bundle,dst,interrupted=False):
   if os.path.exists(f): os.unlink(f)
  return True
 def main():
- a=argparse.ArgumentParser();a.add_argument('source',type=Path);a.add_argument('reference',type=Path);a.add_argument('commit');a.add_argument('destination',type=Path);args=a.parse_args()
- print('published' if publish(pack(args.source,args.reference,args.commit,dt.datetime.now(dt.timezone.utc)),args.destination) else 'unchanged')
+ # 两种模式。监测那一支**刻意不复用 pack()**：pack 走的是「照参考件放行」，
+ # 而监测要的是「照白名单放行」—— 两者的默认方向相反，混在一条路里迟早会放错。
+ a=argparse.ArgumentParser()
+ a.add_argument('--monitor',action='store_true',help='装行业监测简报的公开投影：SOURCE DESTINATION')
+ a.add_argument('rest',nargs='*')
+ args=a.parse_args()
+ now=dt.datetime.now(dt.timezone.utc)
+ if args.monitor:
+  if len(args.rest)!=2: a.error('--monitor 要两个参数：SOURCE DESTINATION')
+  out,unknown=monitor_public(load(Path(args.rest[0])),now)
+  if unknown: print('monitor: 丢掉清单外的字段 '+'、'.join(unknown),file=sys.stderr)
+  print('published' if publish(out,Path(args.rest[1])) else 'unchanged')
+  return
+ if len(args.rest)!=4: a.error('要四个参数：SOURCE REFERENCE COMMIT DESTINATION')
+ src,ref,rev,dst=args.rest
+ print('published' if publish(pack(Path(src),Path(ref),rev,now),Path(dst)) else 'unchanged')
 if __name__=='__main__': main()

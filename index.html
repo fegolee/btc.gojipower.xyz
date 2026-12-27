@@ -141,6 +141,9 @@ td.n{font-family:var(--mono);white-space:nowrap}
 .cond{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:14px;align-items:start;padding:16px 0;border-bottom:1px solid var(--line)}
 .cond .i{font:700 18px var(--disp);color:var(--mut)}
 .empty{border:1px dashed var(--line2);border-radius:14px;padding:26px;text-align:center;color:var(--mut)}
+.mo-l{color:var(--cy);text-decoration:none;white-space:nowrap}
+.mo-l:hover{text-decoration:underline}
+.mo-w{color:var(--mut);font-size:13px;white-space:nowrap}
 .princ{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
 .princ div{border-top:2px solid var(--hot);padding-top:12px}
 .princ p{color:var(--mut);font-size:15px;margin:6px 0 0}
@@ -254,7 +257,8 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <section class="tab" id="t-monitor">
  <div class="sh"><h2>加密货币行业监测</h2><span id="moTag"></span></div>
  <hr class="rule">
- <p class="lead">监测 Agent 每天把行业要点发到币安广场和 X。它和研究共用同一套宏观底料。</p>
+ <p class="lead">监测 Agent 每天把行业要点发到币安广场。这一页<b>只列标题、发帖日期与原文链接</b>—— 正文不在这一份公开数据里，逐字原文在原帖那一页。这个文件<b>打开这一页才去取</b>。</p>
+ <p class="note" id="moNote"></p>
  <div id="posts"></div>
 </section>
 
@@ -391,7 +395,10 @@ const MIN='\u2212';                       // 站上别处都用 U+2212，混着 
 const num=(v,d=2)=>v==null?'—':Number(v).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-',MIN);
 const pct=(v,d=1)=>v==null?'—':(v>0?'+':'')+Number(v).toFixed(d).replace('-',MIN)+'%';
 
-function edition(mk,st,rs,cs,mo){
+// `mo` 去掉了：监测简报自己一个文件、自己的时序（打开那一页才取），
+// 而这一节要在它到货之后重画一次 —— 所以它从 LAST 走，不从参数走。
+function edition(mk,st,rs,cs){
+ LAST.mk=mk;LAST.st=st;LAST.rs=rs;LAST.cs=cs;
  const feeds=[
   ['宏观读数','feed/bundle.json','交易系统宏观取数','每小时',mk&&mk.macro],
   ['组合判据','feed/bundle.json','宏观组合判据（切点不导出）','每小时',mk&&mk.regime_flags],
@@ -406,8 +413,10 @@ function edition(mk,st,rs,cs,mo){
      ? rs.data_layers.slice().sort((a,b)=>String((a.freshness||{}).as_of||'').localeCompare(String((b.freshness||{}).as_of||'')))[0]
      : null],
   ['本周共识与日程','data/consensus.json','周日例行前瞻','每周日',cs&&{as_of:cs.as_of}],
-  ['行业监测简报','data/monitor.json','监测 Agent 每日帖','每天',mo&&mo.as_of?{as_of:mo.as_of}:null]];
- $('feeds').innerHTML=feeds.map(([n,f,p,c,b])=>`<tr><td><b>${esc(n)}</b></td><td class="n"><code>${esc(f)}</code></td><td>${esc(p)}</td><td class="n">${esc(c)}</td><td>${dtag(b)}</td></tr>`).join('');
+  // 监测简报**不在 bundle 里**、而且打开那一页才取，所以它的标签有四种状态，
+  // `dtag` 的两种（有数据 / 待接）答不了「还没去取」和「取不到」。
+  ['行业监测简报','feed/monitor.json','监测 Agent 每日帖（打开那一页才取）','每天',null,moTag()]];
+ $('feeds').innerHTML=feeds.map(([n,f,p,c,b,t])=>`<tr><td><b>${esc(n)}</b></td><td class="n"><code>${esc(f)}</code></td><td>${esc(p)}</td><td class="n">${esc(c)}</td><td>${t||dtag(b)}</td></tr>`).join('');
 
  const gens=[mk,st,rs].filter(Boolean).map(x=>x.generated_at).filter(Boolean);
 
@@ -773,28 +782,122 @@ function research(r){
   .map(([d,t])=>`<div class="step"><div class="d">${esc(d)}</div><div>${md(t)}</div></div>`).join('');
 }
 
-function monitor(m){
- $('moTag').innerHTML=dtag(m&&m.as_of?{as_of:m.as_of}:null);
- const ps=(m&&m.posts)||[];
- $('posts').innerHTML=ps.length?ps.map(p=>`<div class="step"><div class="d">${esc(p.date)}</div><div>${esc(p.text)}</div></div>`).join(''):'<div class="empty">每日简报还没有接到这个页面。</div>';
+// —— 行业监测简报 ————————————————————————————————————————————————
+// 它**不在 bundle 里**，是 `feed/monitor.json` 自己一个文件，而且**打开这一页才取**。
+// 三条理由，都量过：
+//   ① `data/monitor.json` 由部署脚本从仓库 scp 过去 ⇒ 同一个路径两个写者；
+//      换到 `feed/` 之后只有同步那一条路在写。
+//   ② 装进 bundle 要过 `pack()` 那个按参考件做的投影，而参考件里没有的键被**静默剥掉**
+//      —— 线上此刻就在演这件事（`aggregate` 与 `cadence` 都是这么没的）。
+//   ③ bundle 是七个标签页共用的那一份；监测这条线读两个仓库里的两张表，失效面最多，
+//      把七个标签的生死挂在它上面是反的方向。
+// 公开那一份**只有标题、发帖日期与原文链接**（部署方 2026-12-22 定）：正文、内部备注
+// 与清单外的字段在**装入那一步**就被丢掉了（`bundle_pack.py --monitor`），
+// **不是靠这里不渲染** —— 文件摆在 web 根目录下，不渲染不等于没发布。
+const MO_URL='feed/monitor.json';
+const MO_HOST=/^https:\/\/(?:www\.)?binance\.com\//;  // 与装入那一步同一张名单，两头都判
+const MO_TITLE_MAX=40;         // 375px 窄屏一行约 18~20 个汉字，两行 ≈ 40
+const MO_FRESH_MS=15*60*1000;  // 这一页开着时，手上这份超过这么久就再取一次
+const MO_RETRY_MS=30*1000;     // 失败之后最快隔这么久再试，别打连珠炮
+let MO=null,       // 上一份**已验证**的简报；取数失败时它原样留着
+    MO_ERR=null,   // 上一次失败的原因（与 MO 并存：显示旧的那一份 + 说清这一轮没取到）
+    MO_OK_AT=0, MO_TRY_AT=0, MO_STATE='idle';
+const LAST={};     // 它到货之后要把「数据源」那一节重画一次
+
+// **「取回来了」不等于「这一份能用」**：一个 200 配半截 JSON 会把页面从「有数据」
+// 退回「空」，而那比留着上一份更糟。验过才换掉 MO。
+const moOK=j=>!!j&&typeof j==='object'&&/^1\./.test(String(j.schema_version||''))
+  &&Array.isArray(j.posts)&&j.posts.every(p=>p&&typeof p==='object'
+    &&typeof p.title==='string'&&/^\d{4}-\d\d-\d\d$/.test(String(p.posted_date||'')));
+
+// 四种状态，而 `dtag` 只有两种（有数据 / 待接数据源）：
+// 「还没去取」和「取不到」在它那里会印成同一句，而那两件事要分得开。
+const moTag=()=>(!MO&&!MO_ERR)?tag('need','打开这一页时才取')
+  :(!MO&&MO_ERR)?tag('wait','取不到')
+  :dtag(MO);
+
+function moLoad(force){
+ if(MO_STATE==='loading')return;
+ const now=Date.now();
+ if(!force){
+  if(MO&&now-MO_OK_AT<MO_FRESH_MS)return;        // 手上这份还新
+  // 退避**只跟着失败走**。第一版写的是「刚试过就不再试」，而那一条对成功的那次
+  // 也成立 ⇒ 一次成功之后的 MO_RETRY_MS 之内，定时器敲门一律被这一行挡掉。
+  // 今天的取值（新鲜期 15 分钟 > 退避 30 秒）下它看不出来 —— 两个数一换就会，
+  // 而症状是「定期刷新」静悄悄地不刷新。是把新鲜期调到 2 秒去试那条「保留上一份」
+  // 的路时撞出来的。
+  if(MO_ERR&&now-MO_TRY_AT<MO_RETRY_MS)return;   // 刚失败过，别打连珠炮
+ }
+ MO_STATE='loading';MO_TRY_AT=now;
+ fetch(MO_URL,{cache:'no-store'})
+  .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+  .then(j=>{if(!moOK(j))throw new Error('这一份的格式认不得');
+    MO=j;MO_ERR=null;MO_OK_AT=Date.now()})
+  .catch(e=>{MO_ERR=String((e&&e.message)||e)})
+  .then(()=>{MO_STATE='done';monitor();
+    if(LAST.mk!==undefined)edition(LAST.mk,LAST.st,LAST.rs,LAST.cs)});
+}
+
+function monitor(){
+ $('moTag').innerHTML=moTag();
+ const notes=[],el=$('posts');
+ // 下面这些进的是 `textContent`，所以**不许 esc**：esc 过的 `<` 会原样印成 `&lt;`。
+ // 转义归转义、纯文本归纯文本 —— 两种出口混用正是本仓库记过的那个毛病。
+ if(MO_ERR)notes.push(MO
+   ?'这一轮没取到（'+MO_ERR+'），下面是上一次取到的那一份 —— 不是最新的。'
+   :'监测简报这一轮取不到（'+MO_ERR+'）。这不是「还没接」，是取数那一步失败了。');
+ if(MO&&stale(MO.freshness)){const h=ageh(MO.freshness);
+  notes.push('这一份已超出它自己的容忍（'+(h!=null?h.toFixed(1)+' 小时旧，容忍 '+String(MO.freshness.tolerance_hours)+' 小时':'生产方标的')+'）。');}
+ // 装入那一步丢掉的东西要在这里说出来，否则「静默跳过」和「没有可丢的」长得一样
+ if(MO){const d=[];
+  if(MO.posts_dropped_no_title)d.push('标题缺失或反常 '+MO.posts_dropped_no_title+' 条');
+  if(MO.posts_dropped_bad_date)d.push('发帖日期不合格 '+MO.posts_dropped_bad_date+' 条');
+  if(MO.posts_without_link)d.push('原文链接不在获准域名内 '+MO.posts_without_link+' 条（标题照列）');
+  if(d.length)notes.push('装入那一步丢掉了：'+d.join('；')+'。');}
+ $('moNote').textContent=notes.join(' ');
+
+ if(!MO){el.innerHTML=MO_ERR
+   ?'<div class="empty">这一轮取不到这个文件。页面保留上一次取到的那一份；现在一份都没有。</div>'
+   :'<div class="empty">正在取今天的简报…</div>';return}
+ const ps=MO.posts||[];
+ if(!ps.length){el.innerHTML='<div class="empty">这一份里一条帖子都没有。</div>';return}
+ const lab=k=>{const s=MO.streams&&MO.streams[k];return (s&&s.label)||k||''};
+ el.innerHTML=ps.slice()
+  .sort((a,b)=>String(b.posted_date).localeCompare(String(a.posted_date)))
+  .map(p=>{
+   const t=String(p.title||''), cut=t.length>MO_TITLE_MAX?t.slice(0,MO_TITLE_MAX-1)+'…':t;
+   // 域名在装入那一步已经判过一次，这里**再判一次** —— 两头都判，而且判的是同一张名单
+   const ok=typeof p.url==='string'&&MO_HOST.test(p.url);
+   return '<div class="step"><div class="d">'+esc(p.posted_date)
+     +(p.stream?'<br>'+esc(lab(p.stream)):'')+'</div><div>'
+     +'<span title="'+esc(t)+'">'+esc(cut)+'</span> '
+     +(ok?'<a class="mo-l" href="'+esc(p.url)+'" target="_blank" rel="noopener noreferrer">原文 →</a>'
+         :'<span class="mo-w">（没有获准域名下的原文链接）</span>')
+     +'</div></div>';
+  }).join('');
 }
 
 $('princ').innerHTML=[['门槛先定','六个条件在看结果之前就写死，只算前瞻记录。'],['每个数写日期','快照会过期，每一块都标了数据日期和来源。'],['不给信号','这里只有研究读数，没有买卖建议，也没有跟单。'],['做不到就说做不到','缺数据的地方写「待接数据源」，不填估算值。']]
  .map(([t,d])=>`<div class="card"><p class="q">${esc(t)}</p><p style="margin:0">${esc(d)}</p></div>`).join('');
 const tabs=['today','consensus','strategies','research','monitor','bar','data'];
 const curTab=()=>{const h=location.hash.slice(1);return tabs.includes(h)?h:'today'};
-const show=()=>{const k=curTab();tabs.forEach(t=>$('t-'+t).classList.toggle('on',t===k));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+k));renderHero()};
+const show=()=>{const k=curTab();tabs.forEach(t=>$('t-'+t).classList.toggle('on',t===k));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+k));renderHero();
+  if(k==='monitor')moLoad()};
 addEventListener('hashchange',show);show();
+// 「定期刷新」：只在这一页开着、而且页面没被藏起来时才去敲门，真发不发请求由
+// moLoad 按 MO_FRESH_MS 自己判。后台标签页里刷新一个没人看的列表只是白花流量。
+setInterval(()=>{if(curTab()==='monitor'&&!document.hidden)moLoad()},60000);
+addEventListener('visibilitychange',()=>{if(!document.hidden&&curTab()==='monitor')moLoad()});
 const load=makeGojiFeedLoader('feed/bundle.json', fetch, async (b, current) => {
-  const [cs,mo]=await Promise.all([getEditor('consensus.json'),getEditor('monitor.json')]);
+  const cs=await getEditor('consensus.json');
   if(!current()) return;
   const {market:mk,strategies:st,research:rs}=b;
-  market(mk);strategies(st);research(rs);consensus(cs);monitor(mo);edition(mk,st,rs,cs,mo);
+  market(mk);strategies(st);research(rs);consensus(cs);monitor();edition(mk,st,rs,cs);
   HERO_STATE.mk=mk;HERO_STATE.st=st;HERO_STATE.loaded=true;renderHero();
   $('upd').setAttribute('data-feed-generated-at', b.generated_at);
   $('upd').setAttribute('data-feed-commit', b.commit);
 }, last => {
-  if(!last){market(null);strategies(null);research(null);edition(null,null,null,null,null);
+  if(!last){market(null);strategies(null);research(null);edition(null,null,null,null);
     HERO_STATE.mk=null;HERO_STATE.st=null;}
   HERO_STATE.loaded=true;renderHero();
   const e=$('stale');e.classList.add('on');
