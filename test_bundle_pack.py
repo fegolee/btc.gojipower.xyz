@@ -142,6 +142,31 @@ class MonitorProjection(unittest.TestCase):
   for msg,d in bad:
    with self.assertRaisesRegex(ValueError,msg):monitor_public(d,NOW)
 
+ def test_survives_upstream_dropping_body_fields(self):
+  # 上游哪天不再给正文（`text` / `marks` / `chars` 之类），这一支**必须照常装得上**，
+  # 而且公开出去的 `posts` 要和现在逐字节相同 —— 变的只有「丢掉了几个清单外的字段」。
+  # 这条保证是对上游那一侧许下的（他们要据此决定先改哪一边），所以它不许只停在
+  # 一次测量上：**描述过的检查不等于建过的检查**。
+  full,_=self.ok()
+  stripped=_mon()
+  for q in stripped['posts']:
+   for k in ('text','marks','chars','detail','post_id','posted_at','text_omitted'): q.pop(k,None)
+  thin,unknown=monitor_public(stripped,NOW)
+  self.assertEqual(thin['posts'],full['posts'])          # 公开那一份逐字相同
+  self.assertEqual(full['upstream_keys_dropped'],7)
+  self.assertEqual((thin['upstream_keys_dropped'],unknown),(0,[]))
+  # 再狠一步：顶层也只剩必需的那几个 —— 仍然装得上，少的只有那两个可选键
+  bare=_mon()
+  for q in bare['posts']:
+   for k in list(q):
+    if k not in MON_POST: q.pop(k)
+  for k in list(bare):
+   if k not in ('schema_version','generated_at','as_of','posts','streams','freshness'): bare.pop(k)
+  out,_=monitor_public(bare,NOW)
+  self.assertEqual(out['posts'],full['posts'])
+  self.assertNotIn('source',out); self.assertNotIn('deny_scanned',out)
+  self.assertEqual(out['posts_n'],1)
+
  def test_publish_mode_and_monotonic(self):
   out,_=self.ok()
   with tempfile.TemporaryDirectory() as d:
