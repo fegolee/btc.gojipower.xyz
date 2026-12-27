@@ -587,14 +587,25 @@ function strategies(s){
    最上面。用户 2026-12-21 指出：那块只属于「策略与前瞻」，而「今日市场」
    的同一个位置要的是一眼能看完的市场总览。
 
-   口径上这一块有一个必须守住的规矩：**「全网」和「单一交易所」不是同一个数。**
-   契约里现有的两个字段都只覆盖后者 —— `open_interest.scope` 自己就写着
+   口径上这一块有一个必须守住的规矩：**「聚合」和「单一交易所」不是同一个数，
+   而「聚合」也不等于「全网」。**
+   契约里原有的两个字段都只覆盖后者 —— `open_interest.scope` 自己就写着
    「单一交易所的 BTCUSDT 永续（不是全市场合计）」，而 `funding.rate_pct_per_8h`
    顺着 build_orderflow 查到 market_watch 取的是 Binance `fapi/v1/fundingRate`，
    同样是单一交易所，**而字段名与 note 里都没有任何东西说这件事**。
-   所以这里一律按真实口径标，不拿单交易所的数去冒充全网。
+   所以这里一律按真实口径标，不拿单交易所的数去冒充聚合。
 
-   全网那一套已经向生产方要了（`market.aggregate`，按契约属于加字段 → 次版本号）。
+   而 2026-12-22 用户经部署方定：聚合那一块的标题从「全网」改成
+   **「CoinGlass 覆盖交易所」**，币安回退继续标「单一交易所」。
+   理由不是措辞偏好，是那个数**真的不是全网**：生产方自己量过，我们原来名单里
+   那六家只占全市场持仓的 39.0%，而 `aggregate` 那一块来自 CoinGlass 的 22 家
+   —— 22 家仍然不是全部（Hyperliquid 一家就不在里面）。所以「全网」这两个字
+   放在任何一个标题里都是一句不成立的断言，**而它不报错**。
+
+   `market.aggregate` 这个**块名不改**：它是契约里的字段名，改它会和生产方漂开。
+   改的只有印在屏幕上的那一行 —— 块名是给程序读的，标签才是读者读到的那一句。
+
+   聚合那一套已经向生产方要了（`market.aggregate`，按契约属于加字段 → 次版本号）。
    下面写成**向前兼容**：那个块在就用它并照 basis/source/window 如实标注，
    不在就按本站自己那条原则印「待接数据源」。于是生产方什么时候加上，
    页面什么时候自己亮，不用再部署一次。                                   */
@@ -673,18 +684,18 @@ function heroToday(){
     '多 / 空 占比 %',
     [ls.basis||'口径未标',ls.window,ls.source].filter(Boolean).join(' · ')));
  }else{
-  T.push(tile(NEED,'全网多空比例','契约里还没有这个字段，已向生产方要',true));
+  T.push(tile(NEED,'多空比例','契约里还没有这个字段，已向生产方要',true));
  }
 
- // ② 未平仓合约。优先全网聚合；没有就印单交易所那个，**而且把 scope 印在旁边**
- //    —— 它不是全网数的估算，是另一个真实的量，标清楚就能用。
+ // ② 未平仓合约。优先聚合那一块；没有就印单交易所那个，**而且把 scope 印在旁边**
+ //    —— 它不是聚合数的估算，是另一个真实的量，标清楚就能用。
  const oi=o.open_interest;
  if(ag&&ag.open_interest_usd!=null){
-  T.push(tile(usdC(ag.open_interest_usd),'未平仓合约 · 全网',
+  T.push(tile(usdC(ag.open_interest_usd),'未平仓合约 · CoinGlass 覆盖交易所',
     [ag.scope,ag.source].filter(Boolean).join(' · ')));
  }else if(oi&&oi.usd_notional!=null){
   T.push(tile(usdC(oi.usd_notional),'未平仓合约 · 单一交易所',
-    `${num(oi.btc,0)} BTC；24h ${pct(oi.change_24h_pct)}；${oi.scope||''}。全网合计待接`));
+    `${num(oi.btc,0)} BTC；24h ${pct(oi.change_24h_pct)}；${oi.scope||''}。聚合口径（CoinGlass 覆盖交易所）待接`));
  }else{
   T.push(tile(NEED,'未平仓合约',null,true));
  }
@@ -723,7 +734,7 @@ function heroToday(){
    <h1>BTC ${esc(px)}</h1>
    <p class="lead" style="margin-bottom:10px">${esc(at?'截至 '+at+' 的快照':'时刻未标')}，每小时一轮，<b>不是实时报价</b>。</p>
    <div class="mkt">${T.join('')}</div>
-   <p class="note">每个数都标了自己的口径与来源：<b>「全网」和「单一交易所」不是同一个数</b>，
+   <p class="note">每个数都标了自己的口径与来源：<b>「聚合（CoinGlass 覆盖交易所）」和「单一交易所」不是同一个数</b>，
    本站不混用，也不拿其中一个去冒充另一个。取不到的那些写「${NEED}」，不填估算值。</p>
   </div>`};
 }
