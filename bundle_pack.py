@@ -5,6 +5,31 @@ REV=re.compile(r'[0-9a-f]{40}\Z')
 DENY=re.compile(r'private|password|secret|api.?key|credential|token|wallet|email|account|headers',re.I)
 SECRET=re.compile(r'-----BEGIN|(?:gh[pousr]_|sk-)[A-Za-z0-9_-]{16,}|[\w.%+-]+@[\w.-]+\.[a-z]{2,}|[\x00-\x08\x0b\x0c\x0e-\x1f]',re.I)
 MAX=512*1024
+# —— 参考件缺键时仍然放行的**逐条路径白名单** ————————————————————————
+# `projection()` 是「照参考件的形状放行」，所以生产方**新加的叶子键会被静默剥掉**：
+# 不报错、不计数，而 `schema_version` 照样是新的 —— 它自己是个老键，任何按
+# 「已知键」过滤的中间层都让它原样通过，于是**版本号更新、内容更旧**。
+#
+# 2026-12-31 对着公开镜像逐个叶子比了一遍，线上这一份被剥掉 30 个：
+#   aggregate.*  24 个   cadence.*  4 个   ← 整块，部署方 2026-12-29 明确说不恢复
+#   orderflow.depth_note              ← 「数据已撤下……空值是『不发布』，不是 0」
+#   orderflow.funding.scope           ← 「单一交易所（币安 BTCUSDT 永续），不是聚合」
+# 后两个是**已发布块里的孤儿叶子**，而两个都是我们自己的口径说明、不是数据：
+# 缺了前者，页面只能印一句自己兜底的「这一轮没有这个数」；缺了后者，页面只能
+# **手写**一个口径断言 —— 而本仓库的规矩是「会被原样印在页面上的断言，
+# 能从数据里读就不要手写」。
+#
+# 为什么是逐条路径、不是整份放宽参考件：放宽会把 aggregate/cadence 一起放出去，
+# 而那是另一个还没定的决定。放行的只有「参考件里有没有它」这一条，
+# `DENY`、`SECRET`、500 字长度**一个都没松**。
+#
+# 白名单里的值**必须是标量或 null**：`known` 为空集时 dict 会投影成 `{}`，
+# 那正是「失败态和正常态的输出不可区分」—— 所以生产方哪天把它改成对象或数组，
+# 这里要响亮地拒，而不是静默发一个空壳。
+PASS={('market','orderflow','depth_note'),
+      ('market','orderflow','funding','scope')}
+for _p in PASS:                      # 白名单是手写的，撞上拒绝清单就是我的 bug，导入时就拒
+ if DENY.search(_p[-1]): die('白名单里的键名撞上拒绝清单：'+_p[-1])
 def die(msg): raise ValueError(msg)
 def unique(pairs):
  d={}
@@ -19,7 +44,7 @@ def load(p):
 def stamp(s):
  if type(s) is not str or not re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z',s): die('invalid UTC timestamp')
  return dt.datetime.fromisoformat(s[:-1]+'+00:00')
-def projection(v,samples,depth=0):
+def projection(v,samples,depth=0,path=()):
  if depth>14: die('too deep')
  types={type(x) for x in samples if x is not None}
  if v is None: return None
@@ -33,12 +58,15 @@ def projection(v,samples,depth=0):
  if type(v) is bool: return v
  if type(v) is dict:
   known={k for d in samples if type(d) is dict for k in d if not DENY.search(k)}
-  return {k:projection(v[k],[d[k] for d in samples if type(d) is dict and k in d],depth+1) for k in v if k in known}
+  extra={k for k in v if path+(k,) in PASS}
+  for k in extra:
+   if type(v[k]) in (dict,list): die('whitelisted field must be scalar: '+'.'.join(path+(k,)))
+  return {k:projection(v[k],[d[k] for d in samples if type(d) is dict and k in d],depth+1,path+(k,)) for k in v if k in known or k in extra}
  if type(v) is list:
   if len(v)>1000: die('array longer than public limit')
   sample=[x for a in samples if type(a) is list for x in a]
   if v and not sample: die('unapproved nonempty array')
-  return [projection(x,sample,depth+1) for x in v]
+  return [projection(x,sample,depth+1,path+('[]',)) for x in v]
  die('unsupported field')
 # —— 行业监测简报的**公开投影** ——————————————————————————————————
 # 部署方 2026-12-22 的验收意见：公开版先**仅保留获准公开的标题、发帖日期和原文链接**；
@@ -120,7 +148,7 @@ def monitor_public(d,now):
  return out,sorted(unknown)
 def pack(src,reference,rev,now):
  if not REV.fullmatch(rev): die('invalid commit')
- data={k:projection(load(src/(k+'.json')),[load(reference/(k+'.json'))]) for k in FILES}
+ data={k:projection(load(src/(k+'.json')),[load(reference/(k+'.json'))],path=(k,)) for k in FILES}
  for k,v in data.items():
   if type(v) is not dict or not re.fullmatch(r'1\.\d+\.\d+',v.get('schema_version','')): die('unsupported schema')
   if stamp(v.get('generated_at'))>now+dt.timedelta(minutes=2): die('future generation')

@@ -183,4 +183,53 @@ class MonitorProjection(unittest.TestCase):
    self.assertTrue(publish(newer,dst))
    self.assertFalse(publish(out,dst))                          # 旧的那份装不回去
 
+
+# 参考件缺键时的逐条路径放行。**正反两向**：白名单里那两条要过得去，
+# 而白名单**外**的新叶子、以及整块的 aggregate/cadence 必须照旧被剥掉 ——
+# 只验前者的话，「加了一条白名单」和「把参考件整份放宽了」看起来一模一样。
+class PassThrough(unittest.TestCase):
+ REV='9dfcf3f7d30d3bc672d6bfa95015b7518c35868e'
+ def _pack(self,mutate):
+  """参考件用仓库里那份 1.4.0，源是它的副本加上 mutate 的改动 —— 这正是线上的形状。"""
+  ref=Path(__file__).resolve().parent/'feed'
+  with tempfile.TemporaryDirectory() as d:
+   src=Path(d)
+   for k in FILES:
+    o=json.loads((ref/(k+'.json')).read_text(encoding='utf-8'))
+    if k=='market': mutate(o)
+    (src/(k+'.json')).write_text(json.dumps(o,ensure_ascii=False),encoding='utf-8')
+   return pack(src,ref,self.REV,dt.datetime.now(dt.timezone.utc))['market']
+ def test_whitelisted_leaves_survive(self):
+  NOTE='数据已撤下：等数据商确认能不能公开转发。这里的空值是「不发布」，不是取数失败，也不是 0。'
+  SCOPE='单一交易所（币安 BTCUSDT 永续），不是聚合'
+  m=self._pack(lambda o:(o['orderflow'].__setitem__('depth_note',NOTE),
+                         o['orderflow']['funding'].__setitem__('scope',SCOPE)))
+  self.assertEqual(m['orderflow']['depth_note'],NOTE)
+  self.assertEqual(m['orderflow']['funding']['scope'],SCOPE)   # 嵌一层也要认得出路径
+ def test_whitelisted_null_survives_as_null(self):
+  m=self._pack(lambda o:o['orderflow'].__setitem__('depth_note',None))
+  self.assertIn('depth_note',m['orderflow'])                   # 键在
+  self.assertIsNone(m['orderflow']['depth_note'])              # 而值是 null，不是被剥掉
+ def test_whitelist_does_not_relax_the_scanners(self):
+  for bad,why in (('请联系 ops@example.com 要授权','像邮箱'),
+                  ('x'*501,'超过 500 字'),
+                  ('-----BEGIN PRIVATE KEY-----','像凭据')):
+   with self.subTest(why=why), self.assertRaises(ValueError):
+    self._pack(lambda o,b=bad:o['orderflow'].__setitem__('depth_note',b))
+ def test_whitelisted_field_must_be_scalar(self):
+  for shape in ({'note':'x'},['x']):
+   with self.subTest(shape=type(shape).__name__), self.assertRaisesRegex(ValueError,'scalar'):
+    self._pack(lambda o,s=shape:o['orderflow'].__setitem__('depth_note',s))
+ def test_other_new_keys_are_still_dropped(self):
+  m=self._pack(lambda o:(o['orderflow'].__setitem__('zzz_note','白名单外的新叶子'),
+                         o.__setitem__('aggregate',{'scope':'全市场'}),
+                         o.__setitem__('cadence',{'produce_minutes':60})))
+  self.assertNotIn('zzz_note',m['orderflow'])
+  self.assertNotIn('aggregate',m)
+  self.assertNotIn('cadence',m)
+ def test_whitelist_keys_clear_the_deny_list(self):
+  from bundle_pack import DENY, PASS
+  self.assertTrue(PASS)
+  for p in PASS: self.assertIsNone(DENY.search(p[-1]),p)
+
 if __name__=='__main__':unittest.main()
