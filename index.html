@@ -522,7 +522,14 @@ function edition(mk,st,rs,cs){
    +'所以这里不设统一阈值，也不把最旧那块说成最新那块。`data/` 下两个是本仓库维护的编辑内容。');
 }
 
-const COMP={dxy_20d:'美元走强',curve:'收益率曲线变平或倒挂',rate3m_60d:'短端利率还在上行',stable_30d:'稳定币池退潮'};
+// **按数据里的值去查表，一律用 Map，不用对象字面量**（部署方 2026-12-31 挑出来的）：
+// `OBJ[k]||兜底` 在 k 是 `__proto__` / `constructor` / `toString` / `valueOf` 时会命中
+// **继承属性**，于是兜底那一支根本不触发 —— 实测分别印出 `[object Object]` 与
+// `function toString() { [native code] }`，而键名是上游给的，不是我们列举的。
+// Map 没有这个面：`get` 只看自己的条目，`has` 也是。
+const COMP=new Map([['dxy_20d','美元走强'],['curve','收益率曲线变平或倒挂'],
+                    ['rate3m_60d','短端利率还在上行'],['stable_30d','稳定币池退潮']]);
+const compName=k=>COMP.get(k)||k;
 function market(m){
  $('mTag').innerHTML=dtag(m&&m.macro);$('mTag2').innerHTML=dtag(m&&m.regime_flags);
  $('fTag').innerHTML=dtag(m&&m.orderflow);
@@ -557,11 +564,18 @@ function market(m){
     const ks=Object.keys(c);
     if(!ks.length||!ks.every(k=>c[k]===true||c[k]===false))return false;
     if(!Number.isInteger(side.count)||!Number.isInteger(side.of))return false;
-    return side.of===ks.length&&side.count===ks.filter(k=>c[k]===true).length;
+    if(side.of!==ks.length||side.count!==ks.filter(k=>c[k]===true).length)return false;
+    // `fired` 也要自洽：严格布尔，且恰好等于 `count===of`（部署方 2026-12-31 的意见）。
+    // 对不上就说明这一侧的判断本身不可信 —— 而「真正完整的 0/4」在这里照旧过关
+    // （count 0、of 4 ⇒ `0===4` 为 false ⇒ fired 必须是 false，正是它该有的值）。
+    return typeof side.fired==='boolean'&&side.fired===(side.count===side.of);
   };
-  const keys=Object.keys(d.components||{});
-  const on=keys.filter(k=>d.components[k]===true).map(k=>COMP[k]||k);
-  const hid=keys.filter(k=>d.components[k]==null).map(k=>COMP[k]||k);
+  // `components` 只有是**普通对象**时才当成一张分量列表：数组的 `Object.keys` 给的是
+  // 下标，照着渲染会印出一排「0 1 2 3」。闸门已经拒了，而这一行是渲染用的。
+  const cok=d.components&&typeof d.components==='object'&&!Array.isArray(d.components);
+  const keys=cok?Object.keys(d.components):[];
+  const on=keys.filter(k=>d.components[k]===true).map(compName);
+  const hid=keys.filter(k=>d.components[k]==null).map(compName);
   if(!COMPLETE(d)||!COMPLETE(b)){
    $('nowT').textContent='公开数据不足，无法复核';
    $('nowX').textContent=(hid.length?`${hid.join('、')} 这一轮不公开，`:'')
@@ -580,13 +594,17 @@ function market(m){
     const o=d.components[k],v=rd[k],u=ru[k];
     // null ≠ false。**「不知道 / 不公开」和「否」必须分得开**：
     // 按 falsy 归成「没发火」就是把一个撤下的值说成了「否」。
-    if(o==null)return `<li class="off1" title="这一轮不公开，不是没发火"><b>?</b>`
-      +`<span>${esc(COMP[k]||k)}（暂不公开）</span></li>`;
+    // **而「不是严格布尔」也归这一档**（部署方 2026-12-31 挑出来的）：上面那个闸门
+    // 拒掉了非布尔，而这里原来仍按 truthy 渲染 —— 实测 `'false'` / `'true'` / `1` /
+    // `{}` / `[]` 全都印成 ✓，`0` 印成 ·，**一个坏掉的值被印成了一个确定的是或否**。
+    // 只有 `true` 给是、只有 `false` 给否，其余（null、字符串、数、对象）一律 ?。
+    if(o!==true&&o!==false)return `<li class="off1" title="这一轮不公开或读不出来，不是没发火"><b>?</b>`
+      +`<span>${esc(compName(k))}（暂不公开）</span></li>`;
     // 单位一律由生产方的 readings_units 决定，**不在这里写死哪个键带 %**：
     // curve 与 rate3m_60d 是百分点，另外两个是百分比变化，混用会把
     // 0.215 个百分点印成 0.215%。认不出来就只印数，不编一个单位。
     const suf=!u?'':/百分点/.test(u)?' 个百分点':/%/.test(u)?'%':'';
-    const t=(COMP[k]||k)+(v==null?'':`（${((v>0?'+':'')+Number(v).toFixed(2)).replace('-',MIN)}${suf}）`);
+    const t=compName(k)+(v==null?'':`（${((v>0?'+':'')+Number(v).toFixed(2)).replace('-',MIN)}${suf}）`);
     return `<li class="${o?'on1':'off1'}" title="${esc(u||'')}"><b>${o?'✓':'·'}</b><span>${esc(t)}</span></li>`}).join('');
  }else{
   $('nowT').textContent='组合判据：不可判';
@@ -765,7 +783,7 @@ const NEED='待接数据源';
 // 口径它也不会跟着变；而把生产方的 `scope` 原样印出来，又等于替一个没见过的字符串背书。
 // 所以是一张映射：认得出来就按它标，认不出来印「口径未标」，**不作断言**。
 // 加一个新口径要来动这里一次，而那一刻恰好也是该核一遍它说的是不是真那个口径的时刻。
-const FUND_SCOPE={'单一交易所（币安 BTCUSDT 永续），不是聚合':'币安单一交易所，不是聚合'};
+const FUND_SCOPE=new Map([['单一交易所（币安 BTCUSDT 永续），不是聚合','币安单一交易所，不是聚合']]);
 function heroToday(){
  const m=HERO_STATE.mk,o=(m&&m.orderflow)||null,ag=(m&&m.aggregate)||null;
  if(!o)return {cls:'slim',html:`<div>
@@ -827,7 +845,7 @@ function heroToday(){
  const agf=ag&&ag.funding, f=agf||o.funding;
  if(f&&f.rate_pct_per_8h!=null){
   T.push(tile(pct(f.rate_pct_per_8h,4),'资金费率 / 每 8 小时',
-    `年化 ${pct(f.annualized_pct,2)}；`+(agf?(f.weighting||'聚合'):FUND_SCOPE[f.scope]||'口径未标'),
+    `年化 ${pct(f.annualized_pct,2)}；`+(agf?(f.weighting||'聚合'):FUND_SCOPE.get(f.scope)||'口径未标'),
     false,f.rate_pct_per_8h<0?'var(--cy)':''));
  }else{
   T.push(tile(NEED,'资金费率',null,true));

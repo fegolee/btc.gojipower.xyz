@@ -167,7 +167,7 @@ def monitor_public(d,now):
 # 公开分量算，这一段自己就不再生效，**不需要有人记得来拆掉它**。
 # 返回被隐去的字段名 —— 「静默隐去」和「没有可隐去的」要分得开。
 #
-# `regime_ok` 判的不是「有没有 null」，而是**公开的那些分量撑不撑得起这个计数**
+# `regime_count_ok` 判的不是「有没有 null」，而是**公开的那些分量撑不撑得起这个计数**
 # （部署方 2026-12-31 的意见，比按 null 判更紧）：缺 components、空的 components、
 # 分量不是严格布尔、`count`/`of` 不是整数、`of` 和分量个数对不上、`count` 和真值
 # 个数对不上 —— 任何一种都不算「撑得起」。于是「全是 false、计数真的是 0」照旧发布，
@@ -177,13 +177,24 @@ def monitor_public(d,now):
 # 两侧**各判各的**：泄露是逐侧发生的（一侧的 count 只定得死它自己那一侧的分量），
 # 所以这里只隐去对不上的那一侧，不牵连另一侧。页面那一边是整块一起判，
 # 理由不同 —— 一侧印计数另一侧不印，读者没法读。
-def regime_ok(side):
+# 一致性分**两层**，因为它们该隐去的东西不一样（部署方 2026-12-31 的意见）：
+#   `regime_count_ok` —— 公开的分量撑不撑得起这个 `count`。撑不起 ⇒ `count` 与
+#                        `fired` 都不可信，两个都隐去。
+#   `regime_fired_ok` —— 在上一层成立的前提下，`fired` 是不是严格布尔、且恰好等于
+#                        `count==of`。只有它对不上 ⇒ `count` 仍然是可信的，
+#                        **只隐去 `fired`**，不牵连一个撑得起的计数。
+# 「真正完整的 0/4」在两层上都过关：count 0、of 4 ⇒ `0==4` 为 False ⇒ fired 必须是
+# False，正是它该有的值，所以照旧发布。
+def regime_count_ok(side):
  if type(side) is not dict: return False
  c=side.get('components')
  if type(c) is not dict or not c: return False
  if not all(v is True or v is False for v in c.values()): return False
  if type(side.get('count')) is not int or type(side.get('of')) is not int: return False
  return side['of']==len(c) and side['count']==sum(1 for v in c.values() if v is True)
+def regime_fired_ok(side):
+ if not regime_count_ok(side): return False
+ return type(side.get('fired')) is bool and side['fired']==(side['count']==side['of'])
 def regime_redact(market):
  g=market.get('regime_flags')
  if type(g) is not dict: return []
@@ -191,8 +202,8 @@ def regime_redact(market):
  for side in ('danger','bottoming'):
   s=g.get(side)
   if type(s) is not dict: continue
-  if regime_ok(s): continue
-  for f in ('count','fired'):
+  if regime_fired_ok(s): continue
+  for f in (('count','fired') if not regime_count_ok(s) else ('fired',)):
    if s.get(f) is not None:
     s[f]=None; hit.append(side+'.'+f)
  return hit

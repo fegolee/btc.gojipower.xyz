@@ -1,6 +1,6 @@
 import copy, datetime as dt, json, os, tempfile, unittest
 from pathlib import Path
-from bundle_pack import FILES, MON_POST, monitor_public, pack, publish, regime_ok, regime_redact
+from bundle_pack import FILES, MON_POST, monitor_public, pack, publish, regime_count_ok, regime_fired_ok, regime_redact
 
 NOW=dt.datetime(2026,12,21,20,0,0,tzinfo=dt.timezone.utc)   # 要晚于夹具里最晚那个 generated_at
 
@@ -65,6 +65,33 @@ class RegimeRedaction(unittest.TestCase):
    with self.subTest(why=why):
     m=self._g(bad,self._side([False]*4))
     self.assertEqual(regime_redact(m),['danger.count','danger.fired'],why)
+ def test_only_fired_is_dropped_when_only_fired_contradicts(self):
+  # count 撑得起 ⇒ 它仍然可信，不该被一个坏掉的 fired 牵连（部署方 2026-12-31 的意见）。
+  for why,fired in (('fired 和 count===of 对不上',True),   # 3/4 却说发火了
+                    ('fired 不是布尔','false'),
+                    ('fired 是数',1),
+                    ('fired 缺失',None)):
+   with self.subTest(why=why):
+    d=self._side([True,False,True,True]); d['fired']=fired
+    if fired is None: d.pop('fired')
+    m=self._g(d,self._side([False]*4))
+    self.assertEqual(regime_redact(m),['danger.fired'] if fired is not None else [],why)
+    self.assertEqual(m['regime_flags']['danger']['count'],3,'撑得起的计数不该被牵连')
+ def test_a_genuine_complete_fire_is_published(self):
+  d=self._side([True]*4); d['fired']=True
+  b=self._side([False]*4)
+  m=self._g(d,b)
+  self.assertEqual(regime_redact(m),[])
+  self.assertEqual(m['regime_flags']['danger']['count'],4)
+  self.assertIs(m['regime_flags']['danger']['fired'],True)
+ def test_the_two_layers_say_different_things(self):
+  good=self._side([True,False,True,True])          # count 撑得起、fired 自洽
+  self.assertTrue(regime_count_ok(good)); self.assertTrue(regime_fired_ok(good))
+  bad_fired=self._side([True,False,True,True]); bad_fired['fired']=True
+  self.assertTrue(regime_count_ok(bad_fired))      # 这一层仍然成立
+  self.assertFalse(regime_fired_ok(bad_fired))     # 而那一层不成立
+  bad_count=self._side([True,False,True,True],count=2)
+  self.assertFalse(regime_count_ok(bad_count)); self.assertFalse(regime_fired_ok(bad_count))
  def test_a_missing_side_does_not_touch_the_other(self):
   m={'regime_flags':{'verdict':'可判','danger':self._side([False]*4)}}
   self.assertEqual(regime_redact(m),[])
