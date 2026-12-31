@@ -608,8 +608,16 @@ function market(m){
     return `<li class="${o?'on1':'off1'}" title="${esc(u||'')}"><b>${o?'✓':'·'}</b><span>${esc(t)}</span></li>`}).join('');
  }else{
   $('nowT').textContent='组合判据：不可判';
-  $('nowX').textContent=(g&&g.missing?`缺数的分量：${esc(g.missing.join('、'))}。`:'')+'任一分量缺数时整天不判——把「不知道」读成「安全」是另一回事。';
-  $('crit').innerHTML='<li class="off1"><b>·</b><span>这一轮不可判</span></li>';
+  // `missing` 是生产方给的，而它 2027-01-01 才第一次真的有值（撤下一个分量时写
+  // `["stable_30d"]`）。**直接 `.join` 会在它不是数组时抛 TypeError**，而这一行排在
+  // 写 `macro` / `flow` **之前** —— 实测抛出之后那两块根本不会被写，今日市场那一屏
+  // 渲染一半。所以只在「非空字符串数组」时才用它；空数组也要跳过，否则印出
+  // 「缺数的分量：。」那种断句。
+  const miss=g&&Array.isArray(g.missing)?g.missing.filter(x=>typeof x==='string'&&x):[];
+  $('nowX').textContent=(miss.length?`缺数的分量：${esc(miss.join('、'))}。`:'')+'任一分量缺数时整天不判——把「不知道」读成「安全」是另一回事。';
+  // 记号用 `?` 不用 `·`：`·` 在每一条分量行上都是「否 / 没发火」，拿它标「不可判」
+  // 等于用同一个符号说两件事（生成侧 2027-01-01 专门来确认过这一点）。
+  $('crit').innerHTML='<li class="off1"><b>?</b><span>这一轮不可判</span></li>';
  }
 
  const mc=m.macro;
