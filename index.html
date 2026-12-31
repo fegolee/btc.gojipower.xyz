@@ -745,6 +745,17 @@ function heroToday(){
    <p class="lead">取不到 feed 里的 market 那一份。这里不显示上一次的值
    —— 没有办法告诉你它有多旧。</p></div>`};
 
+ // 聚合那两格（多空比例 / 24h 多空爆仓）的 else 分支，对**三种情形**是同一个出口：
+ // 这一份里根本没有 aggregate 这一块、有这一块而那个数是 null、或者字段形状不对。
+ // 原来写的是「契约里还没有这个字段，已向生产方要」—— **那是一句会过期的断言，
+ // 而它确实过期了**：2026-12-31 实测生产方那一份里两个字段都在，
+ // `aggregate.source` 标着「已撤下」，而 `long_short_note` 写的是「没有这个数」
+ // —— **两格的原因根本不一样，没有一格是在等一个契约字段**；
+ // 而整块 aggregate 是被旧参考件剥在站点之外的，不是生产方没给。
+ //
+ // 页面核不了是哪一种，所以这里**只说页面自己看得到的那件事**，不替生产方声明原因
+ // —— 原因一变，这句话就又错了。两格共用一份，抄两处会漂。
+ const aggWhy=!ag?'这一份数据里没有聚合这一块':'聚合这一块里没有这个数';
  const T=[];
 
  // ① 多空比例。两个源量的不是一件事（CoinGlass 是持仓量占比，币安回退的
@@ -756,7 +767,7 @@ function heroToday(){
     '多 / 空 占比 %',
     [ls.basis||'口径未标',ls.window,ls.source].filter(Boolean).join(' · ')));
  }else{
-  T.push(tile(NEED,'多空比例','契约里还没有这个字段，已向生产方要',true));
+  T.push(tile(NEED,'多空比例',aggWhy,true));
  }
 
  // ② 未平仓合约。优先聚合那一块；没有就印单交易所那个，**而且把 scope 印在旁边**
@@ -779,7 +790,7 @@ function heroToday(){
   T.push(tile(usdC(lq.total_usd),`爆仓合计 · 过去 ${esc(lq.window_hours||24)}h`,
     `多 ${usdC(lq.long_usd)} / 空 ${usdC(lq.short_usd)}`+(lq.source?' · '+lq.source:'')));
  }else{
-  T.push(tile(NEED,'24h 多空爆仓','契约里还没有这个字段，已向生产方要',true));
+  T.push(tile(NEED,'24h 多空爆仓',aggWhy,true));
  }
 
  // ④ 资金费率。**带周期的量必须连区间印**：裸的 0.0050% 读不出是一期还是一年，
