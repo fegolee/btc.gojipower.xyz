@@ -22,3 +22,16 @@ for f in market strategies research; do
   fetch "https://raw.githubusercontent.com/$repo/$sha/$f.json" > "$work/$f.json"
 done
 python3 -B "$here/bundle_pack.py" "$work" "$here/feed" "$sha" "$dst/bundle.json"
+
+# 行业监测简报。**刻意排在 bundle 之后，而且是非致命的**：取不到或装不上只在 stderr
+# 说一句、保留上一份，**退出码仍是 0** —— 这条线读两个仓库里的两张表，失效面比
+# 另外三份加起来都多，不该让它把 BTC 主数据这一轮的更新一起掐掉。
+# 所以「这一轮 monitor 装上没有」要看下面这一行日志，**不看 rc**。
+# 装的不是上游那一份原文：`--monitor` 按白名单做公开投影，只留标题、发帖日期与
+# 原文链接（见 bundle_pack.py 那一段注释）。写的仍然只有 feed/ 这一个目录。
+if fetch "https://raw.githubusercontent.com/$repo/$sha/monitor.json" > "$work/monitor.json"; then
+  python3 -B "$here/bundle_pack.py" --monitor "$work/monitor.json" "$dst/monitor.json" \
+    || echo 'monitor: 装不上，保留原来那份' >&2
+else
+  echo 'monitor: 取不到，保留原来那份' >&2
+fi
