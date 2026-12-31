@@ -1,6 +1,7 @@
 import copy, datetime as dt, json, os, tempfile, unittest
 from pathlib import Path
-from bundle_pack import FILES, MON_POST, monitor_public, pack, publish, regime_count_ok, regime_fired_ok, regime_redact
+from bundle_pack import (FILES, MON_POST, monitor_public, pack, publish, regime_count_ok,
+                         regime_fired_ok, regime_missing_redact, regime_null_components, regime_redact)
 
 NOW=dt.datetime(2026,12,21,20,0,0,tzinfo=dt.timezone.utc)   # 要晚于夹具里最晚那个 generated_at
 
@@ -345,5 +346,145 @@ class PassThrough(unittest.TestCase):
   from bundle_pack import DENY, PASS
   self.assertTrue(PASS)
   for p in PASS: self.assertIsNone(DENY.search(p[-1]),p)
+
+# 组合判据的「缺数分量名」：参考件里这个键是 **null**，而生成侧 2026-12-31 19:12Z
+# 起写成数组 —— 于是 projection 的标量逃生口放不过去，整轮同步 exit 1、线上冻在上一批。
+# 放行分两层，**两层的轻重是分开定的**：
+#   · 形状（comp_names，在 projection 里）：不是数组、不是字符串、不像标识符、重复、
+#     超长、撞 DENY/SECRET —— **一律响亮地拒**，整份不发。
+#   · 成员资格（regime_missing_redact，在 pack 里）：名字没出现在公开的 components
+#     里、或它在那里不是 null —— **隐去 missing、照常发**，顺带印到 stderr。
+#     危险的那一半已经被上一层拦住了，这一层剩下的只是生成侧跟自己不一致。
+# 正反两向：真批次那个形状必须原样活下来，否则这就是一道「永远在隐去」的闸门。
+class MissingNames(unittest.TestCase):
+ REV='9dfcf3f7d30d3bc672d6bfa95015b7518c35868e'
+ # 真批次 2026-12-31T19:12:01Z 的 regime_flags 原样（公开镜像 market.json，
+ # sha256 950d6f4497a84a6c…）。只嵌这一棵子树，其余字段仍用参考件 —— 为一格测试
+ # 把 70KB 的三份批次钉进仓库，下一批就成了一份会过期的「真数据」。
+ REAL={'as_of':'2026-12-31','source':'宏观组合判据（计数规则；**切点按用户要求不导出**）',
+       'verdict':'不可判','missing':['stable_30d'],
+       'danger':{'count':None,'of':4,'fired':None,
+                 'components':{'dxy_20d':True,'curve':False,'rate3m_60d':True,'stable_30d':None}},
+       'bottoming':{'count':None,'of':4,'fired':None,
+                    'components':{'dxy_20d':False,'curve':True,'rate3m_60d':False,'stable_30d':None}}}
+ def _pack(self,mutate):
+  ref=_feed()
+  with tempfile.TemporaryDirectory() as d:
+   src=Path(d)
+   for k in FILES:
+    o=json.loads((ref/(k+'.json')).read_text(encoding='utf-8'))
+    if k=='market': mutate(o)
+    (src/(k+'.json')).write_text(json.dumps(o,ensure_ascii=False),encoding='utf-8')
+   return pack(src,ref,self.REV,dt.datetime.now(dt.timezone.utc))['market']
+ def _with_missing(self,names,null_one='stable_30d'):
+  """把参考件那一份改成「有一个分量撤下了」的形状，再放上 missing。"""
+  def mutate(o):
+   g=o['regime_flags']; g['verdict']='不可判'; g['missing']=names
+   for side in ('danger','bottoming'):
+    g[side]['components'][null_one]=None; g[side]['count']=None; g[side]['fired']=None
+  return mutate
+
+ def test_old_null_still_passes(self):
+  m=self._pack(lambda o:o['regime_flags'].__setitem__('missing',None))
+  self.assertIn('missing',m['regime_flags'])          # 键在
+  self.assertIsNone(m['regime_flags']['missing'])      # 值是 null，不是被剥掉
+
+ def test_real_batch_shape_survives_verbatim(self):
+  m=self._pack(lambda o:o.__setitem__('regime_flags',copy.deepcopy(self.REAL)))
+  g=m['regime_flags']
+  self.assertEqual(g['missing'],['stable_30d'])
+  self.assertEqual(g['verdict'],'不可判')
+  for side in ('danger','bottoming'):                  # 两侧的计数仍然隐藏
+   self.assertIsNone(g[side]['count']); self.assertIsNone(g[side]['fired'])
+   self.assertEqual(g[side]['of'],4)
+  self.assertNotIn('aggregate',m); self.assertNotIn('cadence',m)   # 禁发的两块照旧不在
+
+ def test_empty_array_passes(self):
+  self.assertEqual(self._pack(self._with_missing([]))['regime_flags']['missing'],[])
+
+ def test_wrong_container_types_are_refused(self):
+  for bad in ('stable_30d',{'a':1},0,1,3.14,True,False):
+   with self.subTest(bad=repr(bad)), self.assertRaises(ValueError):
+    self._pack(self._with_missing(bad))
+
+ def test_wrong_element_types_are_refused(self):
+  for bad in ([1],[True],[None],[['stable_30d']],[{'a':1}],['stable_30d',2]):
+   with self.subTest(bad=repr(bad)), self.assertRaisesRegex(ValueError,'不是字符串'):
+    self._pack(self._with_missing(bad))
+
+ def test_free_text_is_refused(self):
+  # 名字只许 [a-z][a-z0-9_]{0,31} ⇒ 没有空格、没有标点、没有大写、最长 32 字符。
+  for bad,why in ((['Stable_30d'],'大写'),(['stable 30d'],'带空格'),(['a.b'],'带点'),
+                  ([''],'空串'),(['a'*33],'33 字符'),(['a@b.co'],'像邮箱'),
+                  (['\u7f3a\u6570'],'中文'),(['a\x00b'],'控制字符')):
+   with self.subTest(why=why), self.assertRaisesRegex(ValueError,'合法标识符'):
+    self._pack(self._with_missing(bad))
+
+ def test_deny_and_secret_still_apply_and_are_load_bearing(self):
+  from bundle_pack import NAME
+  for bad in ('api_key','account','token','ghp_abcdefghijklmnop'):
+   with self.subTest(bad=bad):
+    self.assertIsNotNone(NAME.fullmatch(bad),'光靠 NAME 放得过去，所以这两道扫描不是多余的')
+    with self.assertRaisesRegex(ValueError,'拒绝清单或密钥形状'):
+     self._pack(self._with_missing([bad]))
+
+ def test_duplicates_and_overlong_lists_are_refused(self):
+  with self.assertRaisesRegex(ValueError,'重复'):
+   self._pack(self._with_missing(['stable_30d','stable_30d']))
+  with self.assertRaisesRegex(ValueError,'超长'):
+   self._pack(self._with_missing(['a%d'%i for i in range(9)]))
+
+ def test_unknown_name_is_redacted_not_published(self):
+  # 形状合法而名字对不上 ⇒ 隐去，不致命：页面照样说「不可判」，只是不点名。
+  for names,why in ((['unknown_one'],'不在 components 里'),
+                    (['dxy_20d'],'在 components 里，但它不是 null'),
+                    (['curve','stable_30d'],'一真一假')):
+   with self.subTest(why=why):
+    g=self._pack(self._with_missing(names))['regime_flags']
+    self.assertIn('missing',g); self.assertIsNone(g['missing'])
+
+ def test_allowed_set_is_read_from_the_published_components(self):
+  # 白名单不是手写的：它就是公开那一份里值为 null 的分量 ⇒ missing 的信息量是零。
+  m=self._pack(self._with_missing(['stable_30d']))
+  self.assertEqual(regime_null_components(m),{'stable_30d'})
+  self.assertEqual(m['regime_flags']['missing'],['stable_30d'])
+  four=['dxy_20d','curve','rate3m_60d','stable_30d']
+  def mutate(o):
+   g=o['regime_flags']; g['verdict']='不可判'; g['missing']=list(four)
+   for side in ('danger','bottoming'):
+    g[side]['count']=None; g[side]['fired']=None
+    for k in four: g[side]['components'][k]=None
+  self.assertEqual(self._pack(mutate)['regime_flags']['missing'],four)
+
+ def test_redact_helper_handles_junk_without_raising(self):
+  for junk in ('stable_30d',[1],{'a':1},[None]):
+   with self.subTest(junk=repr(junk)):
+    m={'regime_flags':{'missing':junk,'danger':{},'bottoming':{}}}
+    self.assertEqual(regime_missing_redact(m),['<形状不对>'])
+    self.assertIsNone(m['regime_flags']['missing'])
+  self.assertEqual(regime_missing_redact({}),[])
+  self.assertEqual(regime_missing_redact({'regime_flags':None}),[])
+
+ def test_the_two_layers_do_not_interfere(self):
+  # 计数那一层只动 count/fired，这一层只读 components ⇒ 先后无关。
+  m=self._pack(self._with_missing(['stable_30d']))
+  m['regime_flags']['danger'].update(count=3,fired=False)      # 造一个能被反推的旧形状
+  self.assertEqual(regime_redact(m),['danger.count','danger.fired'])
+  self.assertEqual(regime_missing_redact(m),[])
+  self.assertEqual(m['regime_flags']['missing'],['stable_30d'])
+
+ def test_only_this_exact_path_is_relaxed(self):
+  from bundle_pack import projection
+  for path in (('market','regime_flags','missings'),('market','regime_flags',),
+               ('regime_flags','missing'),('market','orderflow','depth_note')):
+   with self.subTest(path=path), self.assertRaisesRegex(ValueError,'unexpected field type'):
+    projection(['stable_30d'],[None],path=path)
+  self.assertEqual(projection(['stable_30d'],[None],path=('market','regime_flags','missing')),
+                   ['stable_30d'])
+
+ def test_typed_keys_clear_the_deny_list(self):
+  from bundle_pack import DENY, TYPED
+  self.assertTrue(TYPED)
+  for p in TYPED: self.assertIsNone(DENY.search(p[-1]),p)
 
 if __name__=='__main__':unittest.main()

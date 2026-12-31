@@ -5,6 +5,7 @@ REV=re.compile(r'[0-9a-f]{40}\Z')
 DENY=re.compile(r'private|password|secret|api.?key|credential|token|wallet|email|account|headers',re.I)
 SECRET=re.compile(r'-----BEGIN|(?:gh[pousr]_|sk-)[A-Za-z0-9_-]{16,}|[\w.%+-]+@[\w.-]+\.[a-z]{2,}|[\x00-\x08\x0b\x0c\x0e-\x1f]',re.I)
 MAX=512*1024
+def die(msg): raise ValueError(msg)
 # —— 参考件缺键时仍然放行的**逐条路径白名单** ————————————————————————
 # `projection()` 是「照参考件的形状放行」，所以生产方**新加的叶子键会被静默剥掉**：
 # 不报错、不计数，而 `schema_version` 照样是新的 —— 它自己是个老键，任何按
@@ -30,9 +31,35 @@ MAX=512*1024
 # 那正是「失败态和正常态的输出不可区分」。两类都要响亮地拒，不是静默发一个空壳。
 PASS={('market','orderflow','depth_note'),
       ('market','orderflow','funding','scope')}
-for _p in PASS:                      # 白名单是手写的，撞上拒绝清单就是我的 bug，导入时就拒
+# —— 这一条路径**换了类型**：参考件是 null，新批次是数组 ——————————————————
+# 上面那张 PASS 管的是「参考件里没有这个键」。`regime_flags.missing` 是另一种断法：
+# 键在参考件里、值是 `null` ⇒ `types` 是空集 ⇒ 下面那个标量逃生口只放标量过
+# （实测参考件是 null 时一个**字符串**照样过），**容器一律 die('unexpected field type')**。
+# 2026-12-31 19:12Z 那一批生成侧把它从 null 改成 `["stable_30d"]`，于是整轮同步 exit 1、
+# 线上冻在上一批 —— 而页面那一半（f4e72db）修了也没用：它根本拿不到这个字段。
+#
+# 放行的是**这一条精确路径**，而且只认「分量名」这一种形状：
+#   · null，或长度 ≤8 的数组；元素必须是字符串、匹配 NAME、不重复
+#   · NAME 只许 [a-z][a-z0-9_]{0,31} ⇒ 没有空格、没有标点、最长 32 字符
+#   · 仍然逐个过 DENY 与 SECRET —— 两道都**不是多余的**：`api_key` 匹配 NAME 也匹配
+#     DENY，`ghp_` 接 16 位小写同时匹配 NAME 与 SECRET。
+#   · 报错时**不印那个值**：NAME 还没过的时候它没被核过，而 SECRET 命中的那一个
+#     恰恰是最不该印进 journal 的。只印类型、长度和个数。
+# 其余路径一个都没放宽：别的 null 参考位上放一个数组，照旧 die('unexpected field type')。
+NAME=re.compile(r'[a-z][a-z0-9_]{0,31}\Z')
+NAMES_MAX=8
+def comp_names(v):
+ if type(v) is not list: die('分量名清单只认数组或 null，收到 '+type(v).__name__)
+ if len(v)>NAMES_MAX: die('分量名清单超长：%d 项'%len(v))
+ for x in v:
+  if type(x) is not str: die('分量名不是字符串，收到 '+type(x).__name__)
+  if not NAME.fullmatch(x): die('分量名不是合法标识符（只许 [a-z][a-z0-9_]{0,31}），长 %d'%len(x))
+  if DENY.search(x) or SECRET.search(x): die('分量名撞上拒绝清单或密钥形状')
+ if len(set(v))!=len(v): die('分量名清单里有重复')
+ return list(v)
+TYPED={('market','regime_flags','missing'):comp_names}
+for _p in PASS|set(TYPED):           # 白名单是手写的，撞上拒绝清单就是我的 bug，导入时就拒
  if DENY.search(_p[-1]): die('白名单里的键名撞上拒绝清单：'+_p[-1])
-def die(msg): raise ValueError(msg)
 def unique(pairs):
  d={}
  for k,v in pairs:
@@ -50,6 +77,7 @@ def projection(v,samples,depth=0,path=()):
  if depth>14: die('too deep')
  types={type(x) for x in samples if x is not None}
  if v is None: return None
+ if path in TYPED: return TYPED[path](v)
  if type(v) not in types and not (type(v) in (int,float) and types.intersection((int,float))) and (types or type(v) not in (str,int,float,bool)): die('unexpected field type')
  if type(v) is str:
   if len(v)>500 or SECRET.search(v): die('unapproved text')
@@ -207,6 +235,36 @@ def regime_redact(market):
    if s.get(f) is not None:
     s[f]=None; hit.append(side+'.'+f)
  return hit
+# —— `missing` 里允许出现哪些名字 ——————————————————————————————————
+# **不是一张手写白名单**：取公开那一份**自己的** components 里值为 null 的那些键。
+# 于是这个字段携带的信息量恰好是 **零** —— 页面本来就能自己算出同一张表
+# （`hid = keys.filter(k => d.components[k] == null)`），所以放行它不等于多发一个数。
+# 手写一份名字会和生成侧的 DANGER、页面的 COMP 各自漂（「同一个集合写在两处」）。
+#
+# 对不上时**隐去、不致命**，而这个轻重是分开定的：危险的那一半（自由文本、密钥形状、
+# 非字符串）已经由 comp_names 在 projection 里**响亮地拒**掉了；到这一层剩下的只是
+# 「生成侧和它自己的 components 不一致」，为一次不一致把整份 feed 冻住，是拿一个更大的
+# 故障换一个小的 —— 页面少一句「缺数的分量是谁」，照样说「不可判」。
+# 隐去是静默的，所以它必须被数出来、印到 stderr。
+def regime_null_components(market):
+ g=market.get('regime_flags')
+ if type(g) is not dict: return set()
+ out=set()
+ for side in ('danger','bottoming'):
+  s=g.get(side)
+  if type(s) is dict and type(s.get('components')) is dict:
+   out|={k for k,v in s['components'].items() if v is None}
+ return out
+def regime_missing_redact(market):
+ g=market.get('regime_flags')
+ if type(g) is not dict: return []
+ m=g.get('missing')
+ if m is None: return []
+ if type(m) is not list or any(type(x) is not str for x in m):
+  g['missing']=None; return ['<形状不对>']
+ bad=sorted(set(m)-regime_null_components(market))
+ if bad: g['missing']=None
+ return bad
 def pack(src,reference,rev,now):
  if not REV.fullmatch(rev): die('invalid commit')
  data={k:projection(load(src/(k+'.json')),[load(reference/(k+'.json'))],path=(k,)) for k in FILES}
@@ -225,6 +283,8 @@ def pack(src,reference,rev,now):
  if not all(type(data[k].get(f)) is t for k,f,t in [('market','orderflow',dict),('market','macro',dict),('research','data_layers',list)]): die('missing public section')
  redacted=regime_redact(data['market'])
  if redacted: print('组合判据：有分量不公开，已隐去 '+'、'.join(redacted),file=sys.stderr)
+ dropped=regime_missing_redact(data['market'])
+ if dropped: print('组合判据：缺数分量名对不上公开的 components，已隐去 missing（'+'、'.join(dropped)+'）',file=sys.stderr)
  return dict(commit=rev,generated_at=data['market']['generated_at'],**data)
 def publish(bundle,dst,interrupted=False):
  with (dst.parent/'.publish.lock').open('a') as lock:
