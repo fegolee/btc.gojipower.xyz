@@ -537,14 +537,28 @@ function market(m){
  if(g&&g.verdict==='可判'&&g.danger){
   const d=g.danger,b=g.bottoming;
   $('nowT').textContent=`危险侧 ${d.count}/${d.of}，筑底侧 ${b.count}/${b.of}`;
-  const on=Object.keys(d.components).filter(k=>d.components[k]).map(k=>COMP[k]||k);
-  $('nowX').textContent=`${on.join('、')}。${d.of}/${d.of} 才算发火，而 ${d.of}/${d.of} 在 9.3 年里只出现过 4 段。`;
+  // **分量有三态，不是两态**：true / false / **null（这一轮不公开）**。
+  // 2026-12-28 生产方按授权问题把 `stable_30d` 撤下时就是这个形状：
+  // `count` 仍是生产方按完整分量算的 3，而分量里只看得见两个 true、第三个是 null。
+  // 按 falsy 归成「没发火」，屏幕上就变成「3/4」旁边列着两条 —— **看起来像数错了**，
+  // 而数没错，是少了一项不能公开。
+  const keys=Object.keys(d.components);
+  const on=keys.filter(k=>d.components[k]===true).map(k=>COMP[k]||k);
+  const hid=keys.filter(k=>d.components[k]==null).map(k=>COMP[k]||k);
+  $('nowX').textContent=(on.length?on.join('、')+'。':'')
+    +(hid.length?`另有 ${hid.length} 项这一轮不公开（${hid.join('、')}），所以上面列得比计数少——`
+       +`计数由生产方按完整分量算，不是这里数出来的。`:'')
+    +`${d.of}/${d.of} 才算发火，而 ${d.of}/${d.of} 在 9.3 年里只出现过 4 段。`;
   // 读数：生产方只导布尔。curve 能从宏观表推，其余三个没有就只印名字——
   // **不编一个数**，也不把「没有读数」说成「读数是零」。
   const rd=g.readings||{},ru=g.readings_units||{};
   if(rd.curve==null&&m.macro&&m.macro.curve_10y_3m_pp!=null)rd.curve=m.macro.curve_10y_3m_pp;
-  $('crit').innerHTML=Object.keys(d.components).map(k=>{
+  $('crit').innerHTML=keys.map(k=>{
     const o=d.components[k],v=rd[k],u=ru[k];
+    // null ≠ false。**「不知道 / 不公开」和「否」必须分得开**，否则这一行
+    // 和它上面那个计数会互相矛盾，而读者只能认为其中一个错了。
+    if(o==null)return `<li class="off1" title="这一轮不公开，不是没发火"><b>?</b>`
+      +`<span>${esc(COMP[k]||k)}（暂不公开）</span></li>`;
     // 单位一律由生产方的 readings_units 决定，**不在这里写死哪个键带 %**：
     // curve 与 rate3m_60d 是百分点，另外两个是百分比变化，混用会把
     // 0.215 个百分点印成 0.215%。认不出来就只印数，不编一个单位。
@@ -565,14 +579,30 @@ function market(m){
   ['BTC / 黄金',num(mc.btc_gold_oz)+' 盎司','','和纯 BTC 动量几乎重合'],
   ['10 年 − 3 个月利差',(mc.curve_10y_3m_pp>0?'+':'')+num(mc.curve_10y_3m_pp),'','变平或倒挂才算发火'],
   ['3 个月利率',num(mc.ust3m_pp)+'%',mc.ust3m_pct_10y==null?'':mc.ust3m_pct_10y.toFixed(1)+'%',''],
-  ['稳定币总量','$'+num(mc.stablecoin_total_busd,1)+'B','','']
+  // 撤下之后它是 null，而 `'$'+num(null,1)+'B'` 印出来是 `$—B` —— 像个坏掉的数，
+  // 而它其实是「这一轮不发布」。
+  ['稳定币总量',mc.stablecoin_total_busd==null?NEED:'$'+num(mc.stablecoin_total_busd,1)+'B','',
+   mc.stablecoin_total_busd==null?'这一轮不发布（不是 0）':'']
  ].map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td><td class="n">${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('');
 
  const o=m.orderflow;
+ // **闸门判的是「有没有值」，不是「有没有这个块」**：生产方把这一块的数撤下时
+ // 键一个没删、值全成了 null，而 `null/1e6` 是 **0** —— 屏幕上会印出
+ // 「买 $0.0M / 卖 $0.0M」和「0 家现货」，**一句关于市场的假话**。
+ // 它自己的 note 就写着「空值是『不发布』，不是取数失败，也不是 0」。
+ //
+ // **而那句 note 的位置在 2026-12-28 当天搬过一次**：撤下的形状先是「块留着、里面
+ // 置空」（note 在 `depth.note`），几十分钟后改成「整块 null」（note 搬到
+ // `orderflow.depth_note`）—— 后者让旧代码退回「—」而不是印 0，是对的方向。
+ // 两处都读：`depth` 整块为 null 时 `o.depth&&o.depth.note` 取不到，
+ // 而那正是现在的形状。**顺序是新的在前**，老的只作为它搬回去时的兜底。
+ const dep=!!(o&&o.depth&&o.depth.bid_usd!=null&&o.depth.ask_usd!=null);
  $('flow').innerHTML=!o?'<div class="empty">订单流还没接到这个页面。</div>':[
   ['资金费率',o.funding?pct(o.funding.rate_pct_per_8h,4)+' / 8h':'—',o.funding?`年化 ${pct(o.funding.annualized_pct)}；24h 变化 ${pct(o.funding.change_24h_pp,3)}`:''],
   ['持仓量',o.open_interest?num(o.open_interest.btc,0)+' BTC':'—',o.open_interest?`名义 $${(o.open_interest.usd_notional/1e9).toFixed(2)}B；24h ${pct(o.open_interest.change_24h_pct)}；${esc(o.open_interest.scope||'')}`:''],
-  ['盘口深度',o.depth?`买 $${(o.depth.bid_usd/1e6).toFixed(1)}M / 卖 $${(o.depth.ask_usd/1e6).toFixed(1)}M`:'—',o.depth?`${esc(o.depth.interval)} 粒度，±${esc(o.depth.range_pct)}%，${(o.depth.exchanges||[]).length} 家现货`:''],
+  ['盘口深度',dep?`买 $${(o.depth.bid_usd/1e6).toFixed(1)}M / 卖 $${(o.depth.ask_usd/1e6).toFixed(1)}M`:NEED,
+   dep?`${esc(o.depth.interval)} 粒度，±${esc(o.depth.range_pct)}%，${(o.depth.exchanges||[]).length} 家现货`
+      :esc(o.depth_note||(o.depth&&o.depth.note)||'这一轮没有这个数')],
   ['现价与基差',o.price_usd?'$'+num(o.price_usd,0):'—',o.basis_pct==null?'':`基差 ${pct(o.basis_pct,4)}；状态 ${esc(o.regime||'')}`]
  ].map(x=>`<div class="card"><p class="q">${esc(x[0])}</p><p class="big">${esc(x[1])}</p><p class="note" style="margin:0">${esc(x[2])}</p></div>`).join('');
 }
