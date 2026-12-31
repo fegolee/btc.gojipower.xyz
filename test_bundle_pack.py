@@ -1,8 +1,93 @@
 import copy, datetime as dt, json, os, tempfile, unittest
 from pathlib import Path
-from bundle_pack import FILES, MON_POST, monitor_public, pack, publish
+from bundle_pack import FILES, MON_POST, monitor_public, pack, publish, regime_ok, regime_redact
 
 NOW=dt.datetime(2026,12,21,20,0,0,tzinfo=dt.timezone.utc)   # 要晚于夹具里最晚那个 generated_at
+
+# 组合判据：有分量按授权撤下时，公开那一份不许带着按完整分量算的计数 ——
+# 两个数一减就把撤下的那一项定死了。**正反两向都验**：没有撤下的分量时
+# 一个字节都不许动，否则这个判据就成了「永远在隐去」，而那和它不存在一样说明不了问题。
+def _feed():
+ return Path(__file__).resolve().parent/'feed'
+def _copy_feed(dst,mutate=None):
+ for k in (*FILES,):
+  d=json.loads((_feed()/(k+'.json')).read_text(encoding='utf-8'))
+  if mutate and k=='market': mutate(d)
+  (dst/(k+'.json')).write_text(json.dumps(d,ensure_ascii=False),encoding='utf-8')
+
+class RegimeRedaction(unittest.TestCase):
+ # 判据不是「有没有 null」，是**公开的那些分量撑不撑得起这个计数**
+ # （部署方 2026-12-31 的意见）。正反两向：撑不起的一律隐去，
+ # 而「全是 false、计数真的是 0」这种**真正完整的零**必须照旧发布 ——
+ # 只验前者的话，一个「永远在隐去」的判据看起来和它一样好。
+ def _side(self,vals,count=None,of=None,fired=False):
+  c=dict(zip('abcd',vals))
+  t=sum(1 for v in c.values() if v is True)
+  return {'count':t if count is None else count,
+          'of':len(c) if of is None else of,'fired':fired,'components':c}
+ def _g(self,d,b):
+  return {'regime_flags':{'verdict':'可判','danger':d,'bottoming':b}}
+ def test_redacts_when_a_component_is_withheld(self):
+  m=self._g(self._side([True,False,True,None],count=3),
+            self._side([False,False,False,None],count=0))
+  self.assertEqual(regime_redact(m),
+                   ['danger.count','danger.fired','bottoming.count','bottoming.fired'])
+  for side in ('danger','bottoming'):
+   self.assertIsNone(m['regime_flags'][side]['count'])
+   self.assertIsNone(m['regime_flags'][side]['fired'])
+   self.assertEqual(m['regime_flags'][side]['of'],4)          # of 是规则的大小，留着
+ def test_untouched_when_the_components_carry_the_count(self):
+  m=self._g(self._side([True,False,True,True]),self._side([False,False,False,False]))
+  before=json.dumps(m,sort_keys=True,ensure_ascii=False)
+  self.assertEqual(regime_redact(m),[])                        # 「没有可隐去的」要说得出来
+  self.assertEqual(json.dumps(m,sort_keys=True,ensure_ascii=False),before)
+ def test_a_genuine_complete_zero_is_published(self):
+  m=self._g(self._side([False]*4),self._side([False]*4))
+  self.assertEqual(regime_redact(m),[])
+  self.assertEqual(m['regime_flags']['danger']['count'],0)     # 真的零，不是「不知道」
+ def test_inconsistent_shapes_are_all_treated_as_unverifiable(self):
+  cases={
+   'count 和真值个数对不上': self._side([True,False,True,True],count=2),
+   'of 和分量个数对不上':   self._side([True,False,True,True],of=5),
+   'count 不是整数':        self._side([True,False,True,True],count='3'),
+   'count 是布尔':          self._side([True,False,True,True],count=True),
+   '分量不是严格布尔':      self._side([1,0,1,1],count=3),
+   '分量是字符串':          self._side(['true','false','true','true'],count=3),
+  }
+  for why,side in cases.items():
+   with self.subTest(why=why):
+    m=self._g(side,self._side([False]*4))
+    self.assertEqual(regime_redact(m),['danger.count','danger.fired'],why)
+    self.assertEqual(m['regime_flags']['bottoming']['count'],0,'另一侧不该被牵连')
+  for why,bad in (('缺 components',{'count':3,'of':4,'fired':False}),
+                  ('components 是空的',{'count':0,'of':0,'fired':False,'components':{}}),
+                  ('components 是数组',{'count':0,'of':4,'fired':False,'components':[]})):
+   with self.subTest(why=why):
+    m=self._g(bad,self._side([False]*4))
+    self.assertEqual(regime_redact(m),['danger.count','danger.fired'],why)
+ def test_a_missing_side_does_not_touch_the_other(self):
+  m={'regime_flags':{'verdict':'可判','danger':self._side([False]*4)}}
+  self.assertEqual(regime_redact(m),[])
+  self.assertEqual(m['regime_flags']['danger']['count'],0)
+ def test_shape_surprises_do_not_raise(self):
+  for m in ({}, {'regime_flags':None}, {'regime_flags':{'danger':None}},
+            {'regime_flags':{'danger':{'components':None}}},
+            {'regime_flags':{'danger':{'components':{'a':None}}}}):
+   self.assertIsInstance(regime_redact(m),list)
+ def test_end_to_end_through_pack(self):
+  with tempfile.TemporaryDirectory() as d:
+   src=Path(d); _copy_feed(src)
+   ref=_feed(); now=dt.datetime.now(dt.timezone.utc)
+   keep=pack(src,ref,'9dfcf3f7d30d3bc672d6bfa95015b7518c35868e',now)
+   self.assertEqual(keep['market']['regime_flags']['danger']['count'],3)   # 对照：没撤下就不动
+  def hide(mk): mk['regime_flags']['danger']['components']['stable_30d']=None
+  with tempfile.TemporaryDirectory() as d:
+   src=Path(d); _copy_feed(src,hide)
+   b=pack(src,_feed(),'9dfcf3f7d30d3bc672d6bfa95015b7518c35868e',dt.datetime.now(dt.timezone.utc))
+   dg=b['market']['regime_flags']['danger']
+   self.assertIsNone(dg['count']); self.assertIsNone(dg['fired'])
+   self.assertIsNone(dg['components']['stable_30d'])
+   self.assertEqual(b['market']['regime_flags']['bottoming']['count'],0)   # 那一侧分量全公开
 
 class AtomicFeed(unittest.TestCase):
  def test_publish_and_keep_prior(self):
@@ -182,5 +267,56 @@ class MonitorProjection(unittest.TestCase):
    self.assertEqual(dst.read_bytes(),prior)                    # 半路断掉不许留半份
    self.assertTrue(publish(newer,dst))
    self.assertFalse(publish(out,dst))                          # 旧的那份装不回去
+
+
+# 参考件缺键时的逐条路径放行。**正反两向**：白名单里那两条要过得去，
+# 而白名单**外**的新叶子、以及整块的 aggregate/cadence 必须照旧被剥掉 ——
+# 只验前者的话，「加了一条白名单」和「把参考件整份放宽了」看起来一模一样。
+class PassThrough(unittest.TestCase):
+ REV='9dfcf3f7d30d3bc672d6bfa95015b7518c35868e'
+ def _pack(self,mutate):
+  """参考件用仓库里那份 1.4.0，源是它的副本加上 mutate 的改动 —— 这正是线上的形状。"""
+  ref=Path(__file__).resolve().parent/'feed'
+  with tempfile.TemporaryDirectory() as d:
+   src=Path(d)
+   for k in FILES:
+    o=json.loads((ref/(k+'.json')).read_text(encoding='utf-8'))
+    if k=='market': mutate(o)
+    (src/(k+'.json')).write_text(json.dumps(o,ensure_ascii=False),encoding='utf-8')
+   return pack(src,ref,self.REV,dt.datetime.now(dt.timezone.utc))['market']
+ def test_whitelisted_leaves_survive(self):
+  NOTE='数据已撤下：等数据商确认能不能公开转发。这里的空值是「不发布」，不是取数失败，也不是 0。'
+  SCOPE='单一交易所（币安 BTCUSDT 永续），不是聚合'
+  m=self._pack(lambda o:(o['orderflow'].__setitem__('depth_note',NOTE),
+                         o['orderflow']['funding'].__setitem__('scope',SCOPE)))
+  self.assertEqual(m['orderflow']['depth_note'],NOTE)
+  self.assertEqual(m['orderflow']['funding']['scope'],SCOPE)   # 嵌一层也要认得出路径
+ def test_whitelisted_null_survives_as_null(self):
+  m=self._pack(lambda o:o['orderflow'].__setitem__('depth_note',None))
+  self.assertIn('depth_note',m['orderflow'])                   # 键在
+  self.assertIsNone(m['orderflow']['depth_note'])              # 而值是 null，不是被剥掉
+ def test_whitelist_does_not_relax_the_scanners(self):
+  for bad,why in (('请联系 ops@example.com 要授权','像邮箱'),
+                  ('x'*501,'超过 500 字'),
+                  ('-----BEGIN PRIVATE KEY-----','像凭据')):
+   with self.subTest(why=why), self.assertRaises(ValueError):
+    self._pack(lambda o,b=bad:o['orderflow'].__setitem__('depth_note',b))
+ def test_whitelisted_field_must_be_a_string_or_null(self):
+  # 放行的是口径说明，不是数。收到「标量」为止的话，上游哪天把它换成一个数字或布尔，
+  # 它会原样进公开那一份、再被页面当成一句说明渲染出来，而那不报错。
+  for bad in ({'note':'x'},['x'],0,1,3.14,True,False):
+   with self.subTest(bad=repr(bad)), self.assertRaisesRegex(ValueError,'string or null'):
+    self._pack(lambda o,b=bad:o['orderflow'].__setitem__('depth_note',b))
+ def test_other_new_keys_are_still_dropped(self):
+  m=self._pack(lambda o:(o['orderflow'].__setitem__('zzz_note','白名单外的新叶子'),
+                         o.__setitem__('aggregate',{'scope':'全市场'}),
+                         o.__setitem__('cadence',{'produce_minutes':60})))
+  self.assertNotIn('zzz_note',m['orderflow'])
+  self.assertNotIn('aggregate',m)
+  self.assertNotIn('cadence',m)
+ def test_whitelist_keys_clear_the_deny_list(self):
+  from bundle_pack import DENY, PASS
+  self.assertTrue(PASS)
+  for p in PASS: self.assertIsNone(DENY.search(p[-1]),p)
 
 if __name__=='__main__':unittest.main()

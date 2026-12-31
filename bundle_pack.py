@@ -5,6 +5,33 @@ REV=re.compile(r'[0-9a-f]{40}\Z')
 DENY=re.compile(r'private|password|secret|api.?key|credential|token|wallet|email|account|headers',re.I)
 SECRET=re.compile(r'-----BEGIN|(?:gh[pousr]_|sk-)[A-Za-z0-9_-]{16,}|[\w.%+-]+@[\w.-]+\.[a-z]{2,}|[\x00-\x08\x0b\x0c\x0e-\x1f]',re.I)
 MAX=512*1024
+# —— 参考件缺键时仍然放行的**逐条路径白名单** ————————————————————————
+# `projection()` 是「照参考件的形状放行」，所以生产方**新加的叶子键会被静默剥掉**：
+# 不报错、不计数，而 `schema_version` 照样是新的 —— 它自己是个老键，任何按
+# 「已知键」过滤的中间层都让它原样通过，于是**版本号更新、内容更旧**。
+#
+# 2026-12-31 对着公开镜像逐个叶子比了一遍，线上这一份被剥掉 30 个：
+#   aggregate.*  24 个   cadence.*  4 个   ← 整块，部署方 2026-12-29 明确说不恢复
+#   orderflow.depth_note              ← 「数据已撤下……空值是『不发布』，不是 0」
+#   orderflow.funding.scope           ← 「单一交易所（币安 BTCUSDT 永续），不是聚合」
+# 后两个是**已发布块里的孤儿叶子**，而两个都是我们自己的口径说明、不是数据：
+# 缺了前者，页面只能印一句自己兜底的「这一轮没有这个数」；缺了后者，页面只能
+# **手写**一个口径断言 —— 而本仓库的规矩是「会被原样印在页面上的断言，
+# 能从数据里读就不要手写」。
+#
+# 为什么是逐条路径、不是整份放宽参考件：放宽会把 aggregate/cadence 一起放出去，
+# 而那是另一个还没定的决定。放行的只有「参考件里有没有它」这一条，
+# `DENY`、`SECRET`、500 字长度**一个都没松**。
+#
+# 白名单里的值**必须是字符串或 null**（部署方 2026-12-31 的意见，比「标量」更紧）：
+# 这两条放行的东西都是口径说明，**不是数**。收到「标量」为止的话，上游哪天把
+# `depth_note` 换成一个数字或布尔，它会原样出现在公开那一份里、再被页面当成一句说明
+# 渲染出来，而那不报错。至于 dict / list：`known` 为空集时 dict 会静默投影成 `{}`，
+# 那正是「失败态和正常态的输出不可区分」。两类都要响亮地拒，不是静默发一个空壳。
+PASS={('market','orderflow','depth_note'),
+      ('market','orderflow','funding','scope')}
+for _p in PASS:                      # 白名单是手写的，撞上拒绝清单就是我的 bug，导入时就拒
+ if DENY.search(_p[-1]): die('白名单里的键名撞上拒绝清单：'+_p[-1])
 def die(msg): raise ValueError(msg)
 def unique(pairs):
  d={}
@@ -19,7 +46,7 @@ def load(p):
 def stamp(s):
  if type(s) is not str or not re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z',s): die('invalid UTC timestamp')
  return dt.datetime.fromisoformat(s[:-1]+'+00:00')
-def projection(v,samples,depth=0):
+def projection(v,samples,depth=0,path=()):
  if depth>14: die('too deep')
  types={type(x) for x in samples if x is not None}
  if v is None: return None
@@ -33,12 +60,16 @@ def projection(v,samples,depth=0):
  if type(v) is bool: return v
  if type(v) is dict:
   known={k for d in samples if type(d) is dict for k in d if not DENY.search(k)}
-  return {k:projection(v[k],[d[k] for d in samples if type(d) is dict and k in d],depth+1) for k in v if k in known}
+  extra={k for k in v if path+(k,) in PASS}
+  for k in extra:
+   if not (v[k] is None or type(v[k]) is str):
+    die('whitelisted field must be a string or null: '+'.'.join(path+(k,)))
+  return {k:projection(v[k],[d[k] for d in samples if type(d) is dict and k in d],depth+1,path+(k,)) for k in v if k in known or k in extra}
  if type(v) is list:
   if len(v)>1000: die('array longer than public limit')
   sample=[x for a in samples if type(a) is list for x in a]
   if v and not sample: die('unapproved nonempty array')
-  return [projection(x,sample,depth+1) for x in v]
+  return [projection(x,sample,depth+1,path+('[]',)) for x in v]
  die('unsupported field')
 # —— 行业监测简报的**公开投影** ——————————————————————————————————
 # 部署方 2026-12-22 的验收意见：公开版先**仅保留获准公开的标题、发帖日期和原文链接**；
@@ -118,9 +149,56 @@ def monitor_public(d,now):
  out['upstream_keys_dropped']=len(unknown)
  out['public_note']=MON_NOTE
  return out,sorted(unknown)
+# —— 组合判据的**公开隐去** ——————————————————————————————————————
+# 生产方按数据授权撤下一个分量时，形状是「键留着、值为 null」，而 `count` 仍是按
+# **完整**分量算出来的。于是公开分量里的真值个数与 `count` 一减，撤下的那一项就被
+# 定死 —— 两侧各自都定得死，不是「可能反推」。**而具体哪一天、减出来是什么，
+# 这里不写**：这份源码同样是公开的（部署方 2026-12-31 的意见）。
+# 撤下的理由是数据授权，**而一个布尔同样是从那个数派生出来的** ——
+# 所以隐去的边界要和撤下的边界一致。
+#
+# 为什么拦在**装入这一步**，而不是只靠页面不显示：页面不显示不等于没发布 ——
+# `feed/bundle.json` 就摆在 web 根目录下，谁都下得到（同简报正文那一节的理由）。
+#
+# 隐去 `count` 与 `fired`（`fired == (count==of)`，分量全公开为 true 时它同样
+# 把那一项定死）；`of` 留着 —— 它是规则的大小，`note` 里本来就写着。
+#
+# 它是**条件**的：分量撑得起这个计数时一个字节都不动。所以生产方哪天把计数改成按
+# 公开分量算，这一段自己就不再生效，**不需要有人记得来拆掉它**。
+# 返回被隐去的字段名 —— 「静默隐去」和「没有可隐去的」要分得开。
+#
+# `regime_ok` 判的不是「有没有 null」，而是**公开的那些分量撑不撑得起这个计数**
+# （部署方 2026-12-31 的意见，比按 null 判更紧）：缺 components、空的 components、
+# 分量不是严格布尔、`count`/`of` 不是整数、`of` 和分量个数对不上、`count` 和真值
+# 个数对不上 —— 任何一种都不算「撑得起」。于是「全是 false、计数真的是 0」照旧发布，
+# 而任何对不上的形状一律把 count 与 fired 隐去。页面里有一份同样的（`COMPLETE`）。
+# `type(x) is int` 在 Python 里**排除** bool（`type(True) is bool`），正是要的。
+#
+# 两侧**各判各的**：泄露是逐侧发生的（一侧的 count 只定得死它自己那一侧的分量），
+# 所以这里只隐去对不上的那一侧，不牵连另一侧。页面那一边是整块一起判，
+# 理由不同 —— 一侧印计数另一侧不印，读者没法读。
+def regime_ok(side):
+ if type(side) is not dict: return False
+ c=side.get('components')
+ if type(c) is not dict or not c: return False
+ if not all(v is True or v is False for v in c.values()): return False
+ if type(side.get('count')) is not int or type(side.get('of')) is not int: return False
+ return side['of']==len(c) and side['count']==sum(1 for v in c.values() if v is True)
+def regime_redact(market):
+ g=market.get('regime_flags')
+ if type(g) is not dict: return []
+ hit=[]
+ for side in ('danger','bottoming'):
+  s=g.get(side)
+  if type(s) is not dict: continue
+  if regime_ok(s): continue
+  for f in ('count','fired'):
+   if s.get(f) is not None:
+    s[f]=None; hit.append(side+'.'+f)
+ return hit
 def pack(src,reference,rev,now):
  if not REV.fullmatch(rev): die('invalid commit')
- data={k:projection(load(src/(k+'.json')),[load(reference/(k+'.json'))]) for k in FILES}
+ data={k:projection(load(src/(k+'.json')),[load(reference/(k+'.json'))],path=(k,)) for k in FILES}
  for k,v in data.items():
   if type(v) is not dict or not re.fullmatch(r'1\.\d+\.\d+',v.get('schema_version','')): die('unsupported schema')
   if stamp(v.get('generated_at'))>now+dt.timedelta(minutes=2): die('future generation')
@@ -134,6 +212,8 @@ def pack(src,reference,rev,now):
             type(t.get('net_r')) in (int,float)
             for t in p['trades']): die('invalid trade records')
  if not all(type(data[k].get(f)) is t for k,f,t in [('market','orderflow',dict),('market','macro',dict),('research','data_layers',list)]): die('missing public section')
+ redacted=regime_redact(data['market'])
+ if redacted: print('组合判据：有分量不公开，已隐去 '+'、'.join(redacted),file=sys.stderr)
  return dict(commit=rev,generated_at=data['market']['generated_at'],**data)
 def publish(bundle,dst,interrupted=False):
  with (dst.parent/'.publish.lock').open('a') as lock:

@@ -536,27 +536,50 @@ function market(m){
  const g=m.regime_flags;
  if(g&&g.verdict==='可判'&&g.danger){
   const d=g.danger,b=g.bottoming;
-  $('nowT').textContent=`危险侧 ${d.count}/${d.of}，筑底侧 ${b.count}/${b.of}`;
   // **分量有三态，不是两态**：true / false / **null（这一轮不公开）**。
-  // 2026-12-28 生产方按授权问题把 `stable_30d` 撤下时就是这个形状：
-  // `count` 仍是生产方按完整分量算的 3，而分量里只看得见两个 true、第三个是 null。
-  // 按 falsy 归成「没发火」，屏幕上就变成「3/4」旁边列着两条 —— **看起来像数错了**，
-  // 而数没错，是少了一项不能公开。
-  const keys=Object.keys(d.components);
+  // 2026-12-28 生产方按授权问题把一个分量撤下时就是这个形状。
+  //
+  // 上一版在这里做的是把那个落差**说清楚**（「另有 N 项不公开，所以上面列得比计数少」）。
+  // 那一步修掉了「看起来像数错了」，**而它顺手把反推的算式指给了读者**：
+  // 公开分量里的真值个数与 `count` 一减，撤下的那一项就被定死 —— 两侧各自都定得死，
+  // 不是「可能反推」。**而具体哪一天、减出来是什么，这里不写**：这份源码同样是公开的。
+  // 撤下的理由是数据授权，**而一个布尔同样是从那个数派生出来的**。
+  //
+  // 所以闸门不判「有没有 null」，判的是**公开的那些分量撑不撑得起这个计数**
+  // （部署方 2026-12-31 的意见，比按 null 判更紧）：缺键、缺某一侧、缺 components、
+  // 分量不是严格布尔、`count`/`of` 与分量对不上 —— 任何一种都按不可复核处理。
+  // 于是「全是 false、计数真的是 0」照旧显示，而任何对不上的形状一律不给计数。
+  // 这条规则在打包器里有一份同样的（`bundle_pack.regime_ok`），两处措辞保持一致。
+  const COMPLETE=side=>{
+    if(!side||typeof side!=='object')return false;
+    const c=side.components;
+    if(!c||typeof c!=='object'||Array.isArray(c))return false;
+    const ks=Object.keys(c);
+    if(!ks.length||!ks.every(k=>c[k]===true||c[k]===false))return false;
+    if(!Number.isInteger(side.count)||!Number.isInteger(side.of))return false;
+    return side.of===ks.length&&side.count===ks.filter(k=>c[k]===true).length;
+  };
+  const keys=Object.keys(d.components||{});
   const on=keys.filter(k=>d.components[k]===true).map(k=>COMP[k]||k);
   const hid=keys.filter(k=>d.components[k]==null).map(k=>COMP[k]||k);
-  $('nowX').textContent=(on.length?on.join('、')+'。':'')
-    +(hid.length?`另有 ${hid.length} 项这一轮不公开（${hid.join('、')}），所以上面列得比计数少——`
-       +`计数由生产方按完整分量算，不是这里数出来的。`:'')
-    +`${d.of}/${d.of} 才算发火，而 ${d.of}/${d.of} 在 9.3 年里只出现过 4 段。`;
+  if(!COMPLETE(d)||!COMPLETE(b)){
+   $('nowT').textContent='公开数据不足，无法复核';
+   $('nowX').textContent=(hid.length?`${hid.join('、')} 这一轮不公开，`:'')
+     +`所以这里不复核组合判据的计数。`+(keys.length?'已知的那几项列在下面，':'')
+     +`4/4 才算发火，而 4/4 在 9.3 年里只出现过 4 段。`;
+  }else{
+   $('nowT').textContent=`危险侧 ${d.count}/${d.of}，筑底侧 ${b.count}/${b.of}`;
+   $('nowX').textContent=(on.length?on.join('、')+'。':'')
+     +`${d.of}/${d.of} 才算发火，而 ${d.of}/${d.of} 在 9.3 年里只出现过 4 段。`;
+  }
   // 读数：生产方只导布尔。curve 能从宏观表推，其余三个没有就只印名字——
   // **不编一个数**，也不把「没有读数」说成「读数是零」。
   const rd=g.readings||{},ru=g.readings_units||{};
   if(rd.curve==null&&m.macro&&m.macro.curve_10y_3m_pp!=null)rd.curve=m.macro.curve_10y_3m_pp;
   $('crit').innerHTML=keys.map(k=>{
     const o=d.components[k],v=rd[k],u=ru[k];
-    // null ≠ false。**「不知道 / 不公开」和「否」必须分得开**，否则这一行
-    // 和它上面那个计数会互相矛盾，而读者只能认为其中一个错了。
+    // null ≠ false。**「不知道 / 不公开」和「否」必须分得开**：
+    // 按 falsy 归成「没发火」就是把一个撤下的值说成了「否」。
     if(o==null)return `<li class="off1" title="这一轮不公开，不是没发火"><b>?</b>`
       +`<span>${esc(COMP[k]||k)}（暂不公开）</span></li>`;
     // 单位一律由生产方的 readings_units 决定，**不在这里写死哪个键带 %**：
@@ -737,6 +760,12 @@ function heroStrategies(){
 }
 
 const NEED='待接数据源';
+// 资金费率那一格的口径标注：**只认已知的那几个值**（部署方 2026-12-31 的意见）。
+// 原来这里写死着「币安单一交易所，不是聚合」—— 那是一句手写的口径断言，上游哪天换了
+// 口径它也不会跟着变；而把生产方的 `scope` 原样印出来，又等于替一个没见过的字符串背书。
+// 所以是一张映射：认得出来就按它标，认不出来印「口径未标」，**不作断言**。
+// 加一个新口径要来动这里一次，而那一刻恰好也是该核一遍它说的是不是真那个口径的时刻。
+const FUND_SCOPE={'单一交易所（币安 BTCUSDT 永续），不是聚合':'币安单一交易所，不是聚合'};
 function heroToday(){
  const m=HERO_STATE.mk,o=(m&&m.orderflow)||null,ag=(m&&m.aggregate)||null;
  if(!o)return {cls:'slim',html:`<div>
@@ -745,6 +774,17 @@ function heroToday(){
    <p class="lead">取不到 feed 里的 market 那一份。这里不显示上一次的值
    —— 没有办法告诉你它有多旧。</p></div>`};
 
+ // 聚合那两格（多空比例 / 24h 多空爆仓）的 else 分支，对**三种情形**是同一个出口：
+ // 这一份里根本没有 aggregate 这一块、有这一块而那个数是 null、或者字段形状不对。
+ // 原来写的是「契约里还没有这个字段，已向生产方要」—— **那是一句会过期的断言，
+ // 而它确实过期了**：2026-12-31 实测生产方那一份里两个字段都在，
+ // `aggregate.source` 标着「已撤下」，而 `long_short_note` 写的是「没有这个数」
+ // —— **两格的原因根本不一样，没有一格是在等一个契约字段**；
+ // 而整块 aggregate 是被旧参考件剥在站点之外的，不是生产方没给。
+ //
+ // 页面核不了是哪一种，所以这里**只说页面自己看得到的那件事**，不替生产方声明原因
+ // —— 原因一变，这句话就又错了。两格共用一份，抄两处会漂。
+ const aggWhy=!ag?'这一份数据里没有聚合这一块':'聚合这一块里没有这个数';
  const T=[];
 
  // ① 多空比例。两个源量的不是一件事（CoinGlass 是持仓量占比，币安回退的
@@ -756,7 +796,7 @@ function heroToday(){
     '多 / 空 占比 %',
     [ls.basis||'口径未标',ls.window,ls.source].filter(Boolean).join(' · ')));
  }else{
-  T.push(tile(NEED,'多空比例','契约里还没有这个字段，已向生产方要',true));
+  T.push(tile(NEED,'多空比例',aggWhy,true));
  }
 
  // ② 未平仓合约。优先聚合那一块；没有就印单交易所那个，**而且把 scope 印在旁边**
@@ -779,7 +819,7 @@ function heroToday(){
   T.push(tile(usdC(lq.total_usd),`爆仓合计 · 过去 ${esc(lq.window_hours||24)}h`,
     `多 ${usdC(lq.long_usd)} / 空 ${usdC(lq.short_usd)}`+(lq.source?' · '+lq.source:'')));
  }else{
-  T.push(tile(NEED,'24h 多空爆仓','契约里还没有这个字段，已向生产方要',true));
+  T.push(tile(NEED,'24h 多空爆仓',aggWhy,true));
  }
 
  // ④ 资金费率。**带周期的量必须连区间印**：裸的 0.0050% 读不出是一期还是一年，
@@ -787,7 +827,7 @@ function heroToday(){
  const agf=ag&&ag.funding, f=agf||o.funding;
  if(f&&f.rate_pct_per_8h!=null){
   T.push(tile(pct(f.rate_pct_per_8h,4),'资金费率 / 每 8 小时',
-    `年化 ${pct(f.annualized_pct,2)}；`+(agf?(f.weighting||'聚合'):'币安单一交易所，不是聚合'),
+    `年化 ${pct(f.annualized_pct,2)}；`+(agf?(f.weighting||'聚合'):FUND_SCOPE[f.scope]||'口径未标'),
     false,f.rate_pct_per_8h<0?'var(--cy)':''));
  }else{
   T.push(tile(NEED,'资金费率',null,true));
