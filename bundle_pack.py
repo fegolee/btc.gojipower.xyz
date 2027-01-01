@@ -111,8 +111,11 @@ def projection(v,samples,depth=0,path=()):
 # 页面不渲染正文，不等于正文没发布 —— 文件就摆在 web 根目录下，谁都下得到。
 # 所以未获准的正文**不许落进 feed/**，而这一步是唯一拦得住它的地方。
 #
-# 丢掉清单外的字段是**静默的**，所以它必须被数出来：计数进文件（`upstream_keys_dropped`），
-# 名字印到 stderr 给运维看。「静默跳过」和「没有可丢的」要分得开。
+# 丢掉清单外的字段是**静默的**，所以它必须被数出来：计数进文件（`upstream_keys_dropped`）。
+# 「静默跳过」和「没有可丢的」要分得开。
+# **而名字只进返回值，不进日志**（部署方 2027-01-01 的意见）：这里被丢掉的键名是
+# 上游原样写下来的，它不像 comp_names 那边过了 NAME —— 没有任何形状检查，只有
+# load() 那个 512KB 总上限兜着。日志只记个数，要看名字去读返回值或上游那份文件。
 MON_TOP=('schema_version','generated_at','as_of','source','deny_scanned')
 MON_FRESH=('as_of','as_of_epoch','age_hours','is_stale','tolerance_hours','baseline_mode','baseline')
 MON_POST=('posted_date','stream','title','url')
@@ -281,10 +284,13 @@ def pack(src,reference,rev,now):
             type(t.get('net_r')) in (int,float)
             for t in p['trades']): die('invalid trade records')
  if not all(type(data[k].get(f)) is t for k,f,t in [('market','orderflow',dict),('market','macro',dict),('research','data_layers',list)]): die('missing public section')
+ # 这一条印的是**我们自己的**字面量（danger.count…），不是上游来的值，所以照旧印名字。
  redacted=regime_redact(data['market'])
  if redacted: print('组合判据：有分量不公开，已隐去 '+'、'.join(redacted),file=sys.stderr)
  dropped=regime_missing_redact(data['market'])
- if dropped: print('组合判据：缺数分量名对不上公开的 components，已隐去 missing（'+'、'.join(dropped)+'）',file=sys.stderr)
+ # 只记个数，不印名字：名字是上游来的。这里它已经过了 comp_names 的 NAME+DENY+SECRET，
+ # 所以今天是有界的 —— 而那个「有界」依赖上面那一层一直在，**一个计数什么都不依赖**。
+ if dropped: print('组合判据：缺数分量名对不上公开的 components，已隐去 missing（%d 项）'%len(dropped),file=sys.stderr)
  return dict(commit=rev,generated_at=data['market']['generated_at'],**data)
 def publish(bundle,dst,interrupted=False):
  with (dst.parent/'.publish.lock').open('a') as lock:
@@ -320,7 +326,7 @@ def main():
  if args.monitor:
   if len(args.rest)!=2: a.error('--monitor 要两个参数：SOURCE DESTINATION')
   out,unknown=monitor_public(load(Path(args.rest[0])),now)
-  if unknown: print('monitor: 丢掉清单外的字段 '+'、'.join(unknown),file=sys.stderr)
+  if unknown: print('monitor: 丢掉清单外的字段 %d 个'%len(unknown),file=sys.stderr)
   print('published' if publish(out,Path(args.rest[1])) else 'unchanged')
   return
  if len(args.rest)!=4: a.error('要四个参数：SOURCE REFERENCE COMMIT DESTINATION')

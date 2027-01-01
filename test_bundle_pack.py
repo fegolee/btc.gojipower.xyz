@@ -1,4 +1,4 @@
-import copy, datetime as dt, json, os, tempfile, unittest
+import contextlib, copy, datetime as dt, io, json, os, sys, tempfile, unittest
 from pathlib import Path
 from bundle_pack import (FILES, MON_POST, monitor_public, pack, publish, regime_count_ok,
                          regime_fired_ok, regime_missing_redact, regime_null_components, regime_redact)
@@ -300,6 +300,26 @@ class MonitorProjection(unittest.TestCase):
 # 参考件缺键时的逐条路径放行。**正反两向**：白名单里那两条要过得去，
 # 而白名单**外**的新叶子、以及整块的 aggregate/cadence 必须照旧被剥掉 ——
 # 只验前者的话，「加了一条白名单」和「把参考件整份放宽了」看起来一模一样。
+class MonitorLog(unittest.TestCase):
+ # 监测那一支丢掉的键名是**上游原样写下来的**，不像 comp_names 那边过了 NAME ——
+ # 没有任何形状检查，只有 load() 那个 512KB 总上限。所以日志只记个数。
+ # 名字仍然在返回值里（MonitorProjection 那一格逐个核着它），只是不进 journal。
+ def test_main_logs_a_count_not_the_upstream_key_names(self):
+  from bundle_pack import main
+  with tempfile.TemporaryDirectory() as d:
+   src=Path(d)/'in.json'; dst=Path(d)/'monitor.json'
+   src.write_text(json.dumps(_mon(),ensure_ascii=False),encoding='utf-8')
+   err=io.StringIO(); argv=sys.argv
+   sys.argv=['bundle_pack.py','--monitor',str(src),str(dst)]
+   try:
+    with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()): main()
+   finally: sys.argv=argv                                  # 原样存、原样还
+   out=err.getvalue()
+   for k in ('text','text_omitted','detail','marks','chars','post_id','posted_at'):
+    self.assertNotIn(k,out,'上游来的键名不许进日志')
+   self.assertRegex(out,r'丢掉清单外的字段 7 个')
+   self.assertEqual(json.loads(dst.read_text(encoding='utf-8'))['upstream_keys_dropped'],7)
+
 class PassThrough(unittest.TestCase):
  REV='9dfcf3f7d30d3bc672d6bfa95015b7518c35868e'
  def _pack(self,mutate):
@@ -486,5 +506,21 @@ class MissingNames(unittest.TestCase):
   from bundle_pack import DENY, TYPED
   self.assertTrue(TYPED)
   for p in TYPED: self.assertIsNone(DENY.search(p[-1]),p)
+
+ def test_log_records_a_count_not_the_name(self):
+  # 部署方 2027-01-01：未知标识符只记个数，不把输入值印进 journal。
+  err=io.StringIO()
+  with contextlib.redirect_stderr(err):
+   g=self._pack(self._with_missing(['unknown_one']))['regime_flags']
+  self.assertIsNone(g['missing'])                       # 照旧隐去
+  self.assertNotIn('unknown_one',err.getvalue())        # 而名字一个字都不印
+  self.assertRegex(err.getvalue(),r'已隐去 missing（1 项）')
+
+ def test_our_own_labels_are_still_named(self):
+  # 计数那一层印的是我们自己的字面量，不是上游来的值 —— 不该跟着变成一个数。
+  err=io.StringIO()
+  with contextlib.redirect_stderr(err):
+   self._pack(lambda o:o['regime_flags']['danger'].__setitem__('count',99))
+  self.assertIn('danger.count',err.getvalue())
 
 if __name__=='__main__':unittest.main()
