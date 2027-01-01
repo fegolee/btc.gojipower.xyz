@@ -177,7 +177,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
  <div class="stale" id="stale">数据已过期，下面显示的是最近一版，等下一次更新</div>
  <div class="wrap"><nav id="nav">
   <a href="#today">今日市场</a>
-  <a href="#consensus">共识 · 本周 <span class="n" id="nCons">—</span></a>
+  <a href="#consensus">共识 · 前瞻 <span class="n" id="nCons">—</span></a>
   <a href="#strategies">策略与前瞻 <span class="n" id="nPass">—</span></a>
   <a href="#research">研究</a>
   <a href="#monitor">行业监测</a>
@@ -389,6 +389,12 @@ const dtag=b=>{if(!b)return tag('need','待接数据源');const f=fr(b);
 // **「生成」不是「更新」**：generated_at 只说文件什么时候做出来的。一个每小时
 // 准时生成的文件，下面完全可以挂着一份 22 小时旧的数据。数据有多新看各块
 // 自己的 as_of 与 freshness（下面那些标签和过期横幅就是干这个的）。
+// 日程按曼谷时间写，周更也按曼谷的周日跑，所以「今天」必须按**曼谷**算、不按访客
+// 本地算 —— 否则同一份简报在不同时区的访客那里过期时刻不同。泰国全年无夏令时
+// （ICT 恒为 UTC+7），所以这个偏移是个常数，不是近似。
+const BKK_OFF_MS=7*3600*1000;
+const todayBKK=()=>new Date(Date.now()+BKK_OFF_MS).toISOString().slice(0,10);
+const daysBetween=(a,b)=>Math.round((Date.parse(a)-Date.parse(b))/86400000);
 const ago=t=>{const m=Math.max(0,Math.round((Date.now()-new Date(t))/60000));
   return m<60?m+' 分钟前生成':m<1440?Math.round(m/60)+' 小时前生成':Math.round(m/1440)+' 天前生成'};
 const MIN='\u2212';                       // 站上别处都用 U+2212，混着 ASCII 连字符会很难看
@@ -471,6 +477,11 @@ function edition(mk,st,rs,cs){
  const bad=fresh.filter(x=>stale(x.f));
  if(bad.length)notes.push('这些块已超出它自己的容忍：'+bad.map(x=>esc(x.name)).join('、')
    +'（共 '+fresh.length+' 块里的 '+bad.length+' 块）。其余各块是新的。');
+ // 共识那一块是编辑内容、**没有 freshness**，所以上面那段递归（allFresh）按构造
+ // 收不到它 —— 它过期时顶栏一个字都不说，而它恰好是唯一一块不会自己更新的。
+ if(cs){const x=cExpired(cs),u=cUntil(cs);
+   if(x===null)notes.push('共识那一份没写 covers.until，判不了它是不是过期的。');
+   else if(x)notes.push('共识那一份只覆盖到 '+u+'（'+daysBetween(todayBKK(),u)+' 天前结束），周更没跟上。');}
  say();
  const fn=$('feedsNote');
  // 这一句**不许写死「11 层」**：取不到 research.json 时真实覆盖是 5，而那句括号
@@ -656,22 +667,51 @@ function market(m){
  ].map(x=>`<div class="card"><p class="q">${esc(x[0])}</p><p class="big">${esc(x[1])}</p><p class="note" style="margin:0">${esc(x[2])}</p></div>`).join('');
 }
 
+// 这一块是**编辑内容**，没有生产方的 freshness；而 `dtag` 对「没有 freshness」的
+// 回退是当成真实数据 ⇒ 它那个绿标签**永远不可能变红**。2027-01-02 实测：一份
+// 2026-12-20 写的、只覆盖到 12-27 的简报，页面挂着「真实数据 · 2026-12-20」，
+// 而首页第一张卡把 12-23 的 PCE 当成「接下来」。**全站十几块各有容忍，
+// 唯独唯一一块不会自己更新的没有闸门**，于是「新鲜」和「十三天没人管」长得一样。
+// 它的过期是一个**日历事实**（覆盖的那一周过完就过期），不是一个小时数的容忍，
+// 所以判据是 covers.until，不是 tolerance_hours。
+// covers.until 缺失时**不许当成没过期**——那是「判不了」，按安全那一侧报。
+const cUntil=c=>(c&&c.covers&&typeof c.covers.until==='string')?c.covers.until:null;
+const cExpired=c=>{const u=cUntil(c);return u?(u<todayBKK()):null};
+const ctag=c=>{if(!c)return tag('need','待接数据源');
+  const u=cUntil(c),x=cExpired(c);
+  if(x===null)return tag('wait','判不了新旧 · 这一份没写 covers.until');
+  return x?tag('closed','已过期 · 只覆盖到 '+u):tag('real','真实数据 · '+day(c.as_of))};
 function consensus(c){
- $('cTag').innerHTML=dtag(c&&{as_of:c.as_of});
+ $('cTag').innerHTML=ctag(c);
  if(!c){$('events').innerHTML='<div class="empty">读不到 data/consensus.json。</div>';return}
- $('cH').textContent='本周共识与日程 · '+c.week;
- $('nCons').textContent=c.events.filter(e=>e.key).length+' 个关键日';
- $('cOne').textContent=c.one_line;
- $('events').innerHTML=c.events.map(e=>`<div class="ev${e.key?' key':''}"><div class="d">${esc(e.day)}</div><ul>${e.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('');
+ const ev=Array.isArray(c.events)?c.events:[], td=todayBKK(), x=cExpired(c), u=cUntil(c);
+ $('cH').textContent='周度前瞻 · '+(c.week||'');
+ $('cOne').textContent=c.one_line||'';
+ $('events').innerHTML=ev.map(e=>`<div class="ev${e.key?' key':''}"><div class="d">${esc(e.day)}${e.date&&e.date<td?' · 已过':''}</div><ul>${(e.items||[]).map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')
+   ||'<div class="empty">这一份没有登记日程。</div>';
  const L={bull:'偏多',bear:'偏空',squeeze:'轧空风险'};
- $('views').innerHTML=c.views.map(v=>`<div class="view"><div><div>${esc(v.text)}</div><div class="w">${esc(v.who)} · ${esc(v.date)}</div></div><span class="tag ${esc(v.lean)}">${esc(L[v.lean]||v.lean)}</span></div>`).join('');
- $('checks').innerHTML=c.checks.map(k=>`<div class="card"><p class="q">${esc(k.what)}</p><p style="margin:0">${esc(k.how)}</p></div>`).join('');
+ $('views').innerHTML=(Array.isArray(c.views)?c.views:[]).map(v=>`<div class="view"><div><div>${esc(v.text)}</div><div class="w">${esc(v.who)} · ${esc(v.date)}</div></div><span class="tag ${esc(v.lean)}">${esc(L[v.lean]||v.lean)}</span></div>`).join('')
+   ||'<div class="empty">这一周没有可公开转述的观点。付费简报只留一句转述加署名，拿不到就空着——不搬上一周的。</div>';
+ $('checks').innerHTML=(Array.isArray(c.checks)?c.checks:[]).map(k=>`<div class="card"><p class="q">${esc(k.what)}</p><p style="margin:0">${esc(k.how)}</p></div>`).join('')
+   ||'<div class="empty">这一份没有登记对照项。</div>';
  // 「接下来看什么」直接从日程的关键日渲染——原来它是 market.watch 里另写一份，
  // 而同一件事（Deribit 到期）于是写在两处。**一个日程只许有一个出处。**
- $('watch').innerHTML=c.events.filter(e=>e.key).map(e=>
+ // 而它只能显示**还没到的**那些：原来它渲染全部 key 日，于是 2027-01-02 的首页
+ // 把 12-23 的 PCE 当成「接下来」。
+ // 判据必须是 ISO 的 e.date，**不许去解析 e.day**：「周三 12-23」不带年份，
+ // 在这里解析会把它当成今年的 12-23（11 个月之后）——**跨年那一下正好反过来，
+ // 而答错的方向恰好是「它还没到」**，也就是刚刚发生的那个 bug。
+ // 没有 e.date 的**不显示、但点名**：静默丢掉和「这周没有关键日」要分得开。
+ const key=ev.filter(e=>e.key), undated=key.filter(e=>!e.date), up=key.filter(e=>e.date&&e.date>=td);
+ $('watch').innerHTML=(up.map(e=>
    `<div style="margin-bottom:14px"><div style="font:500 13px var(--mono);color:var(--cy)">${esc(e.day)}</div>`
-   +e.items.map(i=>`<div style="color:var(--mut);font-size:14px;margin-top:2px">${esc(i)}</div>`).join('')+`</div>`
- ).join('')||'<div class="empty">本周没有登记关键日。</div>';
+   +(e.items||[]).map(i=>`<div style="color:var(--mut);font-size:14px;margin-top:2px">${esc(i)}</div>`).join('')+`</div>`
+ ).join('')
+  ||`<div class="empty">${x?'这一份只覆盖到 '+esc(u)+'，那一周已经过完，还没有新的一份。':
+      x===null?'这一份没写 covers.until，判不了它覆盖到哪天。':
+      key.length?'这一份登记的关键日都已经过去了。':'这一份没有登记关键日。'}</div>`)
+  +(undated.length?`<div class="note" style="margin:8px 0 0">另有 ${undated.length} 个关键日没写 ISO 日期（${esc(undated.map(e=>e.day).join('、'))}），判不了到没到，所以不显示在这里。</div>`:'');
+ $('nCons').textContent=x?'已过期':x===null?'判不了':up.length+' 个关键日待到';
 }
 
 const N_TARGET=100;                       // 准入标准第一条，是本站定的门槛，不是交易系统的数据
@@ -880,7 +920,7 @@ function heroToday(){
 // 其余五个标签：标题 + 一句话。它们本来就没有英雄区该放的东西，
 // 而让它们继续顶着策略那一块，正是用户指出来的那个毛病。
 const HERO_SLIM={
- consensus:['// 本周','本周共识与日程','别人这周在赌什么，以及哪几天的日程值得盯。这一块是**编辑内容**，不是交易系统的输出。'],
+ consensus:['// 周度前瞻','周度前瞻：共识与日程','别人这周在赌什么，以及哪几天的日程值得盯。这一块是**编辑内容**，每周日重写一次，不是交易系统的输出。覆盖的那一周过完它就标「已过期」——一份过期的前瞻不会冒充当期的。'],
  research:['// 研究','研究',''],
  monitor:['// 行业监测','行业监测','资讯雷达每天在读什么。叙述与证据分两块记，永不相加。'],
  bar:['// 准入标准','一条策略要过什么才算过线','六个条件在看结果之前就写死了。**没过线就不卖任何东西。**'],

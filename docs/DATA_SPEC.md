@@ -60,10 +60,24 @@ raw.githubusercontent 的 200 响应带 `access-control-allow-origin: *`，
 
 ## `data/` 两个文件的约定
 
-`consensus.json`：`as_of`、`week`、`one_line`、`events[{day, key?, items[]}]`、
-`views[{who, date, lean, text}]`、`checks[{what, how}]`。
+`consensus.json`：`as_of`、`week`、**`covers{from, until}`**、`one_line`、
+`events[{day, date, key?, items[]}]`、`views[{who, date, lean, text}]`、
+`checks[{what, how}]`。每周日重写，流程在 `WEEKLY_CONSENSUS.md`，
+判据是 `python3 weekly_consensus.py --check`。
+
 **「接下来看什么」直接由 `events` 里 `key:true` 的那些渲染**——原来它在
 `market.watch` 里另写一份，于是同一件事（Deribit 到期）写在两处。
+而它只显示 **`date` 还没到**的那些：原来它渲染全部 `key` 日，于是 2027-01-02
+的首页把 12-23 的 PCE 当成「接下来」。
+
+`covers.until` 是这一块**唯一的过期判据**——它没有生产方的 `freshness`，
+而 `dtag` 对「没有 freshness」的回退是当成真实数据，于是那个绿标签永不变红。
+三态：没过期「真实数据」／过了「已过期 · 只覆盖到 X」／没写 `covers.until`
+「判不了新旧」。**缺字段按「判不了」报，不按「新的」报。**
+
+每条 `events[].date` 是 ISO 日期，**不许从 `day` 解析**：「周三 12-23」不带年份，
+跨年时会被当成今年的 12-23，而答错的方向恰好是「它还没到」。
+没有 `date` 的关键日，页面不显示但会点名（静默丢掉和「这周没有关键日」要分得开）。
 
 `monitor.json`：`as_of`、`posts[{date, text, url}]`。缺就 `as_of: null`、
 `posts: []`，页面显示「待接数据源」。
