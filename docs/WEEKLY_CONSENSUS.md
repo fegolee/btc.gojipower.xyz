@@ -43,7 +43,7 @@ python3 test_deribit_expiry.py             # 动过 deribit_expiry.py 才需要
 | GDP、PCE、个人收支 | **BEA** `bea.gov/news/schedule` |
 | FOMC 会议与纪要 | **美联储** `federalreserve.gov/monetarypolicy/fomccalendars.htm` |
 | ISM、ADP、密歇根、中国 PMI/CPI、欧元区 CPI | 公开周历（搜「economic calendar week of …」），**至少两家对得上才写** |
-| Deribit 到期 | `python3 deribit_expiry.py --expiry <TAG>` |
+| Deribit 到期 | `python3 deribit_expiry.py --expiry <TAG>`，**数字只给自己判断，不许进这一份**（见下） |
 | BTC 区间涨跌 | 币安日线自算，**不要引用别人报的百分比** |
 
 **第三方日历会和官方源打架，以官方为准。** 2027-01-02 的现场：
@@ -88,6 +88,42 @@ git push origin HEAD:site-hardening
 上线之后自己核一次：`curl -s https://btc.gojipower.xyz/data/consensus.json`
 的 `covers.until` 是不是新的那一周——**判部署只认产出，不认回执**。
 
+## Deribit：两条硬约束，2027-01-02 去读原文核实过
+
+部署方复核 `eb4d57a` 时点出来的，两条都不是推断——原文都去读了。
+
+**① 这些数字不得出现在公开页面上。** Terms of Service – DRB Panama Inc.
+（版本 2026-02-02）32.3 原话：
+
+> "The use of market data and/or **derived data** is for personal use only.
+>  You are not allowed to **aggregate, resell, publish**, forward or in any other
+>  way process market data and/or derived data (except for personal use)
+>  **without prior written approval from us**."
+
+未平仓总量、名义、最大痛点正是**聚合后的衍生数据**。**自己算得出来不等于有再分发
+的许可**，这两件事常常被当成一件。
+→ 所以 `deribit_expiry.py` 的产出**只进判断**：用它决定这次到期要不要当成事件，
+而 `data/consensus.json` 里只写**到期日 + 官方链接**。
+→ 这一条有一道会拒绝的判据守着（`weekly_consensus.py` 的第 ⑦ 条），
+**不是只写在这份文档里**——下一个写周报的人不会读文档，但他一定会跑 `--check`。
+（条款约束的是 "Clients"，而我们是匿名读公开接口的一方，这一条适用到什么程度
+判不了。而公开页面上去掉这几个数的代价几乎是零，所以按保守那一侧做。）
+
+**② 未平仓晚 8 小时，而接口里没有任何字段说它是哪一刻的。**
+Deribit 2026-11-10 发布说明原话：
+
+> "open interest in public market data, for example in public/ticker, …
+>  **public/get_book_summary_by_currency**, is now reported with an
+>  **8-hour delay**: it shows the open interest as of 8 hours ago. … **Real-time
+>  open interest is no longer available through the API.**"
+
+实测 `creation_timestamp` = **请求时刻**（2027-01-02 06:00:40 请求，字段回 06:00:38），
+所以它给的不是持仓那一刻。持仓时刻只能**推**（请求 − 8h），而推不出校验。
+→ 脚本现在把「算于」和「持仓时刻」**并排印**：只印前者就是把一个 8 小时前的持仓
+说成当前的。
+→ 闸门 ③ 按同一次发布引入的 `volume_realtime` / `volume_delayed` 在不在判那次发布
+是否在效力内；不在就拒绝印数（fail-closed）。
+
 ## 硬规矩
 
 * **`covers` 必须是周一到周日**，`as_of` 不晚于 `covers.from`。事后补写的不叫前瞻。
@@ -99,3 +135,12 @@ git push origin HEAD:site-hardening
   一周只有一个关键日是常态，写「只有一个」比凑三个有用。
 * **过期那一份不要删。** 新的一份直接覆盖；在新的写好之前，
   页面会老老实实标「已过期 · 只覆盖到 X」，那比空白诚实。
+* **任何百分比都要连口径一起写**，并且优先自算。BTC 的区间涨跌写清
+  「按币安 BTCUSDT 日线收盘，哪一天收盘 → 哪一天收盘」；别人报的数
+  （ETF 流向这类我们读不到的）**只进 `views` 并署名**，不进 `one_line` 当事实，
+  而且**本站核不了的就不转发具体数字**。
+  2027-01-02 的现场：同一个「2026 全年 ETF 净流出」两家追踪器差 1.6 亿、
+  截止日也不同——两个都讲得通，而我们一个都核不了。
+* **覆盖范围由 `covers` 说了算，`week` 只是给人读的。** 页面的标题现在从
+  `covers` 渲染（`周度前瞻 · 2027-01-04 → 2027-01-10`），不信自由文本
+  ——后者写错了没有任何东西会说话。

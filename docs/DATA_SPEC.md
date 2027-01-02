@@ -63,7 +63,30 @@ raw.githubusercontent 的 200 响应带 `access-control-allow-origin: *`，
 `consensus.json`：`as_of`、`week`、**`covers{from, until}`**、`one_line`、
 `events[{day, date, key?, items[]}]`、`views[{who, date, lean, text}]`、
 `checks[{what, how}]`。每周日重写，流程在 `WEEKLY_CONSENSUS.md`，
-判据是 `python3 weekly_consensus.py --check`。
+判据是 `python3 weekly_consensus.py --check`，页面那一侧的判据是
+`node test_consensus_gate.js`（两者量的不是一件事：前者管文件写得对不对，
+后者管页面**显示**得对不对，而 2027-01-02 出问题的正是后者）。
+
+**`covers` 的三态，缺一不可地严**：`from` 与 `until` 都必须是**日历上真的存在**
+的 ISO 日期（`2027-02-31` 形状对、日子不存在），而且 `from ≤ until`。
+任何一条不成立 = **判不了新旧**，不是「没过期」。
+只判 `typeof === 'string'` 时，`'zz'` 会走字符串比较（`'zz' < '2027-01-02'` 为
+false）被读成「没过期 · 真实数据」——**答错的方向又是讨人喜欢的那一个**。
+
+**过期的那一份，一张「待到」都不给**，哪怕它里面恰好有个未来日期；
+**关键日必须落在 `covers` 之内**才显示（一个写成 `2027-06-01` 的 `key` 不属于
+覆盖 01-04 → 01-10 的那一周）；**日期正好是今天的单列一档**、不算「待到」
+——时刻写在 `items` 的自由文本里，去解析它就是「自己写的规范化会剥过头」。
+
+**「数据源」那张表与「共识」那一页必须用同一个标签函数**（`ctag`）。
+原来那一行把一个现合成的 `{as_of}` 喂给 `dtag`，而那个对象没有 `freshness`
+⇒ 回退成绿色「真实数据」⇒ **同一份在两处颜色相反**。一个量两处显示、
+而只有一处接了闸门，就是这个结果。
+
+**Deribit 的衍生数字（未平仓、名义、最大痛点）不许进这个文件**，
+只写到期日与官方链接：其条款 32.3 规定衍生数据未经书面许可不得聚合或发布。
+判据是 `weekly_consensus.py` 的第 ⑦ 条，它会拒绝。理由与原文在
+`WEEKLY_CONSENSUS.md`。
 
 **「接下来看什么」直接由 `events` 里 `key:true` 的那些渲染**——原来它在
 `market.watch` 里另写一份，于是同一件事（Deribit 到期）写在两处。

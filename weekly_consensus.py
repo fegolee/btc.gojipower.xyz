@@ -18,9 +18,21 @@
     python3 weekly_consensus.py --check          # 判据 + 印出覆盖到哪天
     python3 weekly_consensus.py --selftest       # 判据自己的正反两向
 """
-import argparse, datetime as dt, json, sys
+import argparse, datetime as dt, json, re, sys
 
 WD = '一二三四五六日'
+# ⑦ 这一份是**公开**文件，所以不许带 Deribit 的衍生数字。
+# 依据是去读过的原文：Terms of Service – DRB Panama Inc.（版本 2026-02-02）32.3
+#   "The use of market data and/or derived data is for personal use only. You are
+#    not allowed to aggregate, resell, publish, forward … without prior written
+#    approval from us."
+# 未平仓总量、名义、最大痛点是**聚合后的衍生数据**；自己算得出来不等于有再分发许可。
+# 判据建进这里而不是只写进流程文档，理由是「描述过的检查不等于建过的检查」
+# ——下一个写周报的人不会去读文档，但他一定会跑 --check。
+# **这是必要条件，不是充分条件**：把到期日和规模拆进两个字符串的写法它抓不到。
+PAIN = re.compile(r'最大痛点|max\s*pain', re.I)      # 这个词本身只可能来自期权链
+SIZE = re.compile(r'\d[\d,.\s]*\s*(?:BTC|亿|万)'   # 12,289 BTC / 6.00 亿 / 21.0 万
+                  r'|未平仓|名义|open\s*interest|put\s*/\s*call', re.I)
 LEAN = {'bull', 'bear', 'squeeze'}
 BKK_OFF = dt.timedelta(hours=7)
 
@@ -93,7 +105,30 @@ def check(d):
         for k in ('what', 'how'):
             if not isinstance(c.get(k), str) or not c[k].strip():
                 bad.append('checks[%d] 缺 %s' % (i, k))
+
+    for path, txt in walk_strings(d):                               # ⑦
+        if PAIN.search(txt):
+            bad.append('%s 里有「最大痛点」这类期权链衍生量 —— 不许进公开文件：%r'
+                       % (path, txt[:70]))
+        elif 'deribit' in txt.lower() and SIZE.search(txt):
+            bad.append('%s 把 Deribit 的规模写进了公开文件 —— 条款 32.3 只许个人使用，'
+                       '聚合或发布衍生数据要书面许可。到期日与官方链接可以留，数字不行：%r'
+                       % (path, txt[:70]))
     return bad
+
+
+def walk_strings(o, path='$'):
+    """把 JSON 里每一个字符串连同它的路径吐出来。"""
+    if isinstance(o, str):
+        yield path, o
+    elif isinstance(o, dict):
+        for k, v in o.items():
+            for r in walk_strings(v, '%s.%s' % (path, k)):
+                yield r
+    elif isinstance(o, list):
+        for i, v in enumerate(o):
+            for r in walk_strings(v, '%s[%d]' % (path, i)):
+                yield r
 
 
 def main(argv=None):
@@ -166,6 +201,20 @@ def selftest():
         ('views 为空是允许的（拿不到就空着）',
          mut(lambda g: g.__setitem__('views', [])), 0),
         ('checks 为空是允许的', mut(lambda g: g.__setitem__('checks', [])), 0),
+        # ⑦ Deribit 衍生数字。正反两向：只验「带数字的被拦住」会让这一条看起来很好，
+        # 而它真正的风险是把一个**干净的**日程项也拦掉（那样下一个人会去放宽它）。
+        ('带「最大痛点」', mut(lambda g: g['events'][0]['items'].append(
+            '15:00 Deribit 到期，最大痛点 49,000')), 1),
+        ('带未平仓张数', mut(lambda g: g['events'][0]['items'].append(
+            '15:00 Deribit 8JAN27 到期：未平仓 12,289 BTC')), 1),
+        ('带名义与比例', mut(lambda g: g.__setitem__('one_line',
+            'Deribit 周五到期名义约 6.00 亿美元，不到上次 21.0 万 BTC 的 6%')), 1),
+        ('干净的日程项要放行（到期日 + 官方链接）',
+         mut(lambda g: g['events'][0]['items'].append(
+             '15:00 Deribit 8JAN27 期权到期（官方页 '
+             'https://www.deribit.com/options/BTC）。规模不在公开页面上转发')), 0),
+        ('不提 Deribit 时的亿/万要放行（ETF、成交额都会用到）',
+         mut(lambda g: g.__setitem__('one_line', '现货 ETF 上周净流出约 13 亿美元')), 0),
     ]
     ok = 0
     for name, doc, want in cases:
