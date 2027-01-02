@@ -398,6 +398,9 @@ const dtag=b=>{if(!b)return tag('need','待接数据源');const f=fr(b);
 const BKK_OFF_MS=7*3600*1000;
 const todayBKK=()=>new Date(Date.now()+BKK_OFF_MS).toISOString().slice(0,10);
 const daysBetween=(a,b)=>Math.round((Date.parse(a)-Date.parse(b))/86400000);
+// 「当周」的周一。getUTCDay() 里周日是 0，所以 +6 再取模才把周一算成第 0 天。
+const mondayOf=d=>{const t=new Date(d+'T00:00:00Z');
+  t.setUTCDate(t.getUTCDate()-((t.getUTCDay()+6)%7));return t.toISOString().slice(0,10)};
 // <</gate:bkk>>
 const ago=t=>{const m=Math.max(0,Math.round((Date.now()-new Date(t))/60000));
   return m<60?m+' 分钟前生成':m<1440?Math.round(m/60)+' 小时前生成':Math.round(m/1440)+' 天前生成'};
@@ -489,7 +492,12 @@ function edition(mk,st,rs,cs){
  // 收不到它 —— 它过期时顶栏一个字都不说，而它恰好是唯一一块不会自己更新的。
  if(cs){const x=cExpired(cs),u=cUntil(cs);
    if(x===null)notes.push('共识那一份判不了是不是过期的：'+cWhy(cs)+'。');
-   else if(x)notes.push('共识那一份只覆盖到 '+u+'（'+daysBetween(todayBKK(),u)+' 天前结束），周更没跟上。');}
+   else if(x)notes.push('共识那一份只覆盖到 '+u+'（'+daysBetween(todayBKK(),u)+' 天前结束），周更没跟上。');
+   // 远期那一档：x 是 **false**（它确实还没过完），所以上面两条分支都不进，
+   // 而顶栏于是一个字都不说 —— 2027-01-02 在浏览器里实测到的。
+   // 「共识那一块出事时顶栏不说话」正是这一整件事要修的那个失效，
+   // 它的三种出法（过期 / 判不了 / 不是当周）都得在这里各有一句。
+   else if(!cWeek(cs))notes.push('共识那一份'+cWhy(cs)+'，所以它的关键日一条都不显示。');}
  say();
  const fn=$('feedsNote');
  // 这一句**不许写死「11 层」**：取不到 research.json 时真实覆盖是 5，而那句括号
@@ -707,7 +715,12 @@ const cUntil=c=>{const f=cFrom(c),u=isoDay(c&&c.covers&&c.covers.until),a=cAsOf(
   if(f>u)return null;
   if(new Date(f+'T00:00:00Z').getUTCDay()!==1)return null;       // 必须周一起
   if(daysBetween(u,f)!==WEEK_DAYS-1)return null;                 // 必须整一周
-  if(a>f)return null;                                            // 编于不得晚于覆盖起始
+  // 原来这一行是 `a>f`（编于不得晚于覆盖起始）。**换掉，不是加一条**：
+  // ① 它挡不住真正的毛病 —— as_of 和 covers 一起打成 2099 时 a≤f 照样成立；
+  // ② 它会误伤一个合法状态 —— 周三发现某个时刻写错了、改完把 as_of 挪到当天，
+  //    按旧规则就成了「判不了」，而那一份仍然是当周的那一份。
+  // 要守的不变量只有一个：**一份前瞻不可能在未来写下**。
+  if(a>todayBKK())return null;
   return u};
 const cWhy=c=>{const co=c&&c.covers;
   if(!co||typeof co!=='object')return '这一份没写 covers';
@@ -717,15 +730,34 @@ const cWhy=c=>{const co=c&&c.covers;
   if(f>u)return '覆盖范围起止反了（'+f+' → '+u+'）';
   if(new Date(f+'T00:00:00Z').getUTCDay()!==1)return '覆盖范围不是从周一起（'+f+'）';
   if(daysBetween(u,f)!==WEEK_DAYS-1)return '覆盖范围不是整一周（'+f+' → '+u+'，'+(daysBetween(u,f)+1)+' 天）';
-  return '编制日期晚于覆盖起始（编于 '+a+'，而覆盖从 '+f+' 起）'};
+  if(a>todayBKK())return '编制日期在未来（编于 '+a+'，而今天是 '+todayBKK()+'）';
+  const m=mondayOf(todayBKK());
+  if(f!==m&&daysBetween(f,m)!==WEEK_DAYS)
+    return '覆盖的不是当周、也不是紧邻的下一周（覆盖从 '+f+' 起，而当周的周一是 '+m+'）';
+  // 走到这里说明闸门拒了而这张理由表答不上来 —— **宁可说「答不上来」，
+  // 也不要顺手印最后那一条**：一个错的原因会让人去修一个没坏的东西。
+  return '判不出原因 —— 这张理由表和闸门对不上了'};
 const cExpired=c=>{const u=cUntil(c);return u?(u<todayBKK()):null};
+// 这一份覆盖的是哪一周：'cur' 当周 ｜ 'next' 紧邻下一周（周日/周末写下一周的预告）
+// ｜ null 两者都不是。2027-01-02 实测：as_of 与 covers 一起改到 2099-01-05~11，
+// 旧闸门照样给「编辑前瞻」，首页 up[] 里躺着 2099-01-09 —— 因为它只问了
+// 「过完了吗」，没问「开始了没」。
+// **必须排在过期判断之后问**：上一周那一份的 from 既不是当周、也不是下一周的周一，
+// 先问这个会把一个干干净净的「已过期」读成「判不了」，而那是两种不同的事实。
+const cWeek=c=>{if(!cUntil(c))return null;
+  const f=cFrom(c),m=mondayOf(todayBKK());
+  return f===m?'cur':daysBetween(f,m)===WEEK_DAYS?'next':null};
 const ctag=c=>{if(!c)return tag('need','待接数据源');
   const u=cUntil(c),x=cExpired(c);
   if(x===null)return tag('wait','判不了新旧 · '+cWhy(c));
   // **不再标绿色「真实数据」**：这一块是编辑写的前瞻，不是自动同步的实时事实，
   // 而 `real` 这个类在全站的含义就是后者。同一套标签词汇用在两类东西上，
   // 读的人分不出来 —— 这和数据源表那一处走 dtag 是同一个毛病的另一半。
-  return x?tag('closed','已过期 · 只覆盖到 '+u):tag('cand','编辑前瞻 · 编于 '+cAsOf(c))};
+  if(x)return tag('closed','已过期 · 只覆盖到 '+u);
+  const w=cWeek(c);
+  if(w==='cur') return tag('cand','编辑前瞻 · 编于 '+cAsOf(c));
+  if(w==='next')return tag('cand','下一周前瞻 · 编于 '+cAsOf(c));
+  return tag('wait','判不了新旧 · '+cWhy(c))};
 // 关键日要显示，三个条件缺一不可：ISO 合法、**落在 covers 之内**、还没过。
 // 中间那一条是部署方复核点出来的：一个写成 2027-06-01 的 key 会在覆盖
 // 01-04 → 01-10 的这一份里显示成「待到」，而它根本不属于这一周。
@@ -739,7 +771,7 @@ const ctag=c=>{if(!c)return tag('need','待接数据源');
 const cKeys=c=>{const ev=Array.isArray(c&&c.events)?c.events:[],td=todayBKK(),
   f=cFrom(c),u=cUntil(c),x=cExpired(c),key=ev.filter(e=>e&&e.key),
   out={key:key,bad:[],outside:[],today:[],up:[]};
-  if(x!==false)return out;   // 过期 或 判不了 ⇒ 都不给
+  if(x!==false||!cWeek(c))return out;   // 过期 / 判不了 / 不是当周或下一周 ⇒ 都不给
   for(var i=0;i<key.length;i++){var e=key[i],d=isoDay(e.date);
     if(!d){out.bad.push(e);continue}
     if(f&&u&&(d<f||d>u)){out.outside.push(e);continue}
@@ -753,7 +785,11 @@ function consensus(c){
  // 标题从 **covers** 渲染，不用自由文本 c.week：后者写错了没有任何东西会说话，
  // 而 covers 是判据本身在用的那一对，weekly_consensus.py 会核它是不是周一到周日。
  const cf=cFrom(c),cu=cUntil(c);
- $('cH').textContent='周度前瞻 · '+(cf&&cu?(cf+' → '+cu):'判不了覆盖哪一周');
+ // 「下一周前瞻」要在标题上就说出来：周末那两天页面上摆的是下一周那一份，
+ // 而覆盖范围那两个日期本身看不出「这是不是当期的」——读的人会默认是。
+ const cw=cWeek(c);
+ $('cH').textContent=(cw==='next'?'下一周前瞻 · ':cw?'周度前瞻 · ':'判不了是不是当期的 · ')
+   +(cf&&cu?(cf+' → '+cu):'判不了覆盖哪一周');
  $('cOne').textContent=c.one_line||'';
  $('events').innerHTML=ev.map(e=>`<div class="ev${e.key?' key':''}"><div class="d">${esc(e.day)}${isoDay(e.date)&&isoDay(e.date)<td?' · 已过':''}</div><ul>${(e.items||[]).map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')
    ||'<div class="empty">这一份没有登记日程。</div>';
@@ -780,14 +816,16 @@ function consensus(c){
  const why=[];
  if(K.bad.length)why.push(`${K.bad.length} 个关键日没写合法的 ISO 日期（${esc(K.bad.map(e=>String(e.day)).join('、'))}），判不了到没到，所以不显示。`);
  if(K.outside.length)why.push(`${K.outside.length} 个关键日落在覆盖范围（${esc(String(cf))} → ${esc(String(cu))}）之外（${esc(K.outside.map(e=>String(e.day)).join('、'))}），不属于这一周，所以不显示。`);
- $('watch').innerHTML='<div class="note" style="margin:0 0 10px">这一块是<b>编辑写的周度前瞻</b>（每周日一份），不是实时事实——这一页其余的数字来自自动同步的 feed。</div>'
+ $('watch').innerHTML='<div class="note" style="margin:0 0 10px">这一块是<b>编辑写的'+(cw==='next'?'下一周前瞻':'周度前瞻')+'</b>（每周日一份），不是实时事实——这一页其余的数字来自自动同步的 feed。</div>'
   +(cards
   ||`<div class="empty">${x?'这一份只覆盖到 '+esc(u)+'，那一周已经过完，还没有新的一份，所以这里一条都不显示。':
       x===null?'判不了它覆盖到哪一周（'+esc(cWhy(c))+'），所以这里一条都不显示——判不了它是不是当期的，不等于它是当期的。':
+      !cw?'这一份'+esc(cWhy(c))+'，所以这里一条都不显示。':
       K.key.length?'这一份登记的关键日都已经过去了。':'这一份没有登记关键日。'}</div>`)
   +(why.length?`<div class="note" style="margin:8px 0 0">${why.join('')}</div>`:'');
  const nk=K.today.length+K.up.length;
- $('nCons').textContent=x?'已过期':x===null?'判不了':K.today.length?nk+' 个关键日（含今天）':nk+' 个关键日待到';
+ $('nCons').textContent=x?'已过期':x===null?'判不了':!cw?'不是当周':
+   (cw==='next'?'下一周 · ':'')+(K.today.length?nk+' 个关键日（含今天）':nk+' 个关键日待到');
 }
 
 const N_TARGET=100;                       // 准入标准第一条，是本站定的门槛，不是交易系统的数据

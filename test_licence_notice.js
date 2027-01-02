@@ -23,8 +23,8 @@ const TERMS = 'bin.bnbstatic.com/static/cms/cg08ou2ak0tn7mcplvfg/file/';
 
 function check(html) {
   const bad = [];
-  // 两个公开页面都要有：index.html 与 trades/index.html。后者整页的 K 线与
-  // 逐笔几何都是币安 1m 棒派生的，而它原来的页脚一个提供方都没写
+  // 两个公开页面都要有：index.html 与 trades/index.html。后者的 K 线与那几个
+  // 价位都从币安的 1m 棒算出来，而它原来的页脚一个提供方都没写
   // —— 只守一页，另一页就在没有声明的情况下公开展示派生数据。
   // 标签可以是 <p> 也可以是 <div>（两页的页脚结构不同），判的是 id="lic"。
   const m = html.match(/<(p|div) id="lic">([\s\S]*?)<\/\1>/);
@@ -45,10 +45,30 @@ function check(html) {
     ['范围 点名另一个提供方', () => /CoinGlass/.test(txt)],
   ];
   for (const [name, fn] of want) if (!fn()) bad.push(name);
-
   // 反方向：不许出现「全站数据均以 CC BY-NC-SA 提供」这种把范围写宽的说法
   if (/全站.*(均|全部).*CC BY-NC-SA|所有数据.*CC BY-NC-SA/.test(txt))
     bad.push('范围写宽了：不能声称全站数据都在这个许可之内');
+  return bad;
+}
+
+// trades 那一页额外一条，而它的方向和上面几条相反：上面几条防「声明太窄」，
+// 这一条防**「声明太宽」**。2027-01-02 第一版把「逐笔几何」一起写成了币安派生物，
+// 于是那句「同样以 CC BY-NC-SA 4.0 提供」把**本站自己那条冻结规则的判断**
+// （哪一个小时进场、做多还是做空）也一并许可了出去——而 4.5 要的是
+// 「再发布的衍生作品沿用同一许可」，它从来没要求我们交出自己的规则。
+// 价位是从币安的价格算出来的（那部分照旧沿用同一许可），判断不是。
+function checkTrades(html) {
+  const m = html.match(/<(p|div) id="lic">([\s\S]*?)<\/\1>/);
+  if (!m) return ['trades 页找不到 id="lic"'];
+  const txt = m[2].replace(/<[^>]+>/g, '');
+  const bad = [];
+  if (!/不是币安数据的派生物|本站自己那条/.test(txt))
+    bad.push('没有把「本站自己那条规则的判断」划在许可之外');
+  if (!/哪一个小时进场|做多还是做空/.test(txt))
+    bad.push('没有点明划出去的到底是哪一部分（只说「我们的东西」等于没说）');
+  if (/逐笔几何由/.test(txt))
+    bad.push('又把「逐笔几何」整个说成币安派生物了');
+
   return bad;
 }
 
@@ -61,11 +81,18 @@ const run = (name, html, want) => {
     (check(html).length ? '：' + check(html).join('；') : ''));
 };
 
+const runT = (name, html, want) => {
+  const got = checkTrades(html).length ? 1 : 0;
+  if (got === want) pass++; else fails.push(name + '  期望' + want + ' 实得' + got +
+    (checkTrades(html).length ? '：' + checkTrades(html).join('；') : ''));
+};
+
 const SRCS = {};
 for (const f of PAGES) {
   SRCS[f] = fs.readFileSync(path.join(__dirname, f), 'utf8');
   run('真页面 ' + f, SRCS[f], 0);
 }
+runT('真页面 trades 的规则划出条款', SRCS['trades/index.html'], 0);
 const SRC = SRCS['index.html'];
 
 // 反向：每一种坏法都必须当场变红，否则这支测试什么也没测到
@@ -83,6 +110,16 @@ run('「其他来源不在此许可之内」被删', drop(SRC, '其他来源不�
 run('非商用那句被删',   drop(SRC, /本站是<b>非商用<\/b>的研究展示：不售卖数据、不提供付费信号、无广告、无付费订阅。/, ''), 1);
 run('范围被写宽',
     drop(SRC, '其他来源不在此许可之内', '全站数据均以 CC BY-NC-SA 4.0 提供，其他来源不在此许可之内'), 1);
+// trades 那一页把规则划出去的那一段被删 / 被写回第一版的形状
+const T = SRCS['trades/index.html'];
+runT('规则划出那一段被删',
+     drop(T, /而<b>「哪一个小时进场[\s\S]*?交出去。/, ''), 1);
+runT('划出去的范围说得不具体',
+     drop(T, '「哪一个小时进场、做多还是做空」是本站自己那条冻结规则的判断',
+            '我们自己的一些东西'), 1);
+runT('退回第一版（逐笔几何也说成币安派生物）',
+     drop(T, /这一页的 K 线，以及入场、止损、止盈那几个价位，都由/,
+            '这一页的 K 线与逐笔几何由'), 1);
 
 const total = pass + fails.length;
 if (fails.length) {
@@ -90,4 +127,4 @@ if (fails.length) {
   for (const f of fails) console.log('   · ' + f);
   process.exit(1);
 }
-console.log('✓ ' + total + ' 格全过（两个公开页面各 1 格 + 九种坏法各一格，正反两向）');
+console.log('✓ ' + total + ' 格全过（两个公开页面各 1 格 + trades 的规则划出 1 格 + 十二种坏法各一格，正反两向）');

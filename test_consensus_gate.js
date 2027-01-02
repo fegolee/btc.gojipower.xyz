@@ -35,7 +35,7 @@ const esc=x=>String(x);
 const day=x=>String(x);
 `;
 const api = new Function(STUBS + region('gate:bkk') + region('gate:consensus') +
-  '\nreturn {isoDay,cFrom,cUntil,cWhy,cExpired,ctag,cKeys,todayBKK,daysBetween};')();
+  '\nreturn {isoDay,cFrom,cUntil,cWhy,cExpired,cWeek,ctag,cKeys,todayBKK,daysBetween,mondayOf};')();
 
 // todayBKK 读 Date.now()，所以「今天」从这里拨。
 const REAL_NOW = Date.now;
@@ -46,7 +46,8 @@ const ok = (name, cond, got) => { if (cond) pass++; else fails.push(name + (got 
 const eq = (name, a, b) => ok(name, a === b, a);
 
 const day2 = d => ({ day: '周X', date: d, key: true, items: ['一件事'] });
-const brief = (from, until, events) => ({ as_of: from, week: '某周', covers: { from, until }, events: events || [] });
+const brief = (from, until, events, as_of) => ({ as_of: as_of === undefined ? from : as_of,
+  week: '某周', covers: { from, until }, events: events || [] });
 
 // ── ① isoDay：形状 + **日历上真的存在** ───────────────────────────────
 setToday('2027-01-02');
@@ -119,12 +120,13 @@ setToday('2027-01-02');
 
 // ── ⑥ 没过期时：越界的不显示、但点名；今天单列；缺 ISO 单列 ───────────
 {
+  // as_of 显式给 01-01：这一份是「周末写下一周」，而 as_of 不得在未来。
   const c = brief('2027-01-04', '2027-01-10', [
     day2('2027-01-08'),          // 未来，在范围内 → up
     day2('2027-01-02'),          // 今天 → today（注意它在 covers 之外，见下）
     day2('2027-06-01'),          // 未来，但越界 → outside
     { day: '周五 01-08', key: true, items: ['没写 date'] },  // 缺 ISO → bad
-  ]);
+  ], '2027-01-01');
   const K = api.cKeys(c);
   eq('⑥ 范围内的未来关键日进 up', K.up.length, 1);
   eq('⑥ 越界的进 outside',        K.outside.length, 2);   // 01-02 与 06-01 都在范围外
@@ -151,7 +153,9 @@ setToday('2027-01-06');
     ['跨度只有 3 天',     W('2027-01-04', '2027-01-06')],
     ['as_of 缺失',        { covers: { from: '2027-01-04', until: '2027-01-10' } }],
     ['as_of 非法',        W('2027-01-04', '2027-01-10', 'zz')],
-    ['as_of 晚于覆盖起始', W('2027-01-04', '2027-01-10', '2027-01-06')],
+    // 原来这一格是「as_of 晚于覆盖起始」。规则换成了「as_of 不得在未来」——
+    // 旧规则挡不住 as_of 与 covers 一起打成 2099，还会误伤周中改错字那一次。
+    ['as_of 在未来',      W('2027-01-04', '2027-01-10', '2027-01-09')],
   ];
   for (const [n, c] of badWeeks) {
     eq('⑧ ' + n + ' → 判不了', api.cExpired(c), null);
@@ -164,6 +168,79 @@ setToday('2027-01-06');
   eq('⑧ 合法的一周要放行', api.ctag(W('2027-01-04', '2027-01-10')).cls, 'cand');
   eq('⑧ as_of 早于覆盖起始是允许的（周日写下一周）',
      api.ctag(W('2027-01-04', '2027-01-10', '2027-01-03')).cls, 'cand');
+  // 反向的另一半：周中把写错的时刻改掉、as_of 挪到当天，仍然是当周那一份。
+  // 旧规则（a>f ⇒ 判不了）会把它误判成「判不了」。
+  eq('⑧ as_of 挪到当天（周中改错字）仍然放行',
+     api.ctag(W('2027-01-04', '2027-01-10', '2027-01-06')).cls, 'cand');
+}
+setToday('2027-01-02');
+
+// ── ⑨ 上界：远期那一周不许冒充当期的（2027-01-02 实测出来的缺口） ──────────
+// 闸门原来只问「过完了吗」，没问「开始了没」：as_of 与 covers 一起改到
+// 2099-01-05~11（周一起、整一周、as_of 合法）时，ctag 给的是「编辑前瞻」，
+// 首页 up[] 里躺着 2099-01-09 —— 和当期那一份的输出**逐字相同**。
+setToday('2027-01-02');                      // 周六；当周的周一 = 2026-12-28
+{
+  const W = (f, u, a) => ({ as_of: a === undefined ? '2027-01-01' : a,
+                            covers: { from: f, until: u },
+                            events: [day2(f)] });
+  eq('⑨ mondayOf 算的是当周的周一', api.mondayOf('2027-01-02'), '2026-12-28');
+  eq('⑨ 周一那天 mondayOf 是它自己', api.mondayOf('2026-12-28'), '2026-12-28');
+
+  const far = [
+    ['远期 2099（周一起、整一周、as_of 合法）', W('2099-01-05', '2099-01-11')],
+    ['年份打错成 2072',                        W('2072-01-04', '2072-01-10')],
+    ['下下周（只差一周）',                      W('2027-01-11', '2027-01-17')],
+    ['as_of 与 covers 一起打成 2099',          W('2099-01-05', '2099-01-11', '2099-01-02')],
+  ];
+  for (const [n, c] of far) {
+    eq('⑨ ' + n + ' → 不给 cand', api.ctag(c).cls, 'wait');
+    eq('⑨ ' + n + ' → cWeek 为空', api.cWeek(c), null);
+    eq('⑨ ' + n + ' → 关键日一张不给', api.cKeys(c).up.length, 0);
+    ok('⑨ ' + n + ' → 说得出原因', /判不了新旧 · ./.test(api.ctag(c).text), api.ctag(c).text);
+  }
+  // 理由要指对地方：as_of 一起打错时先说 as_of，不说周范围——**一个错的原因
+  // 会让人去修一个没坏的东西**。
+  ok('⑨ as_of 在未来时理由说的是 as_of',
+     /编制日期在未来/.test(api.ctag(W('2099-01-05', '2099-01-11', '2099-01-02')).text),
+     api.ctag(W('2099-01-05', '2099-01-11', '2099-01-02')).text);
+  ok('⑨ as_of 合法时理由说的是周范围',
+     /不是当周、也不是紧邻的下一周/.test(api.ctag(W('2099-01-05', '2099-01-11')).text),
+     api.ctag(W('2099-01-05', '2099-01-11')).text);
+
+  // 反向三格：闸门不能只会拒。当周 / 下一周都要放行，而且标签词要分得开。
+  eq('⑨ 当周那一份放行',   api.ctag(W('2026-12-28', '2027-01-03')).cls, 'cand');
+  eq('⑨ 当周的 cWeek',     api.cWeek(W('2026-12-28', '2027-01-03')), 'cur');
+  ok('⑨ 当周标「编辑前瞻」',
+     /^编辑前瞻 · /.test(api.ctag(W('2026-12-28', '2027-01-03')).text),
+     api.ctag(W('2026-12-28', '2027-01-03')).text);
+  eq('⑨ 下一周那一份放行', api.ctag(W('2027-01-04', '2027-01-10')).cls, 'cand');
+  eq('⑨ 下一周的 cWeek',   api.cWeek(W('2027-01-04', '2027-01-10')), 'next');
+  ok('⑨ 下一周标「下一周前瞻」（周末预告要能看出来）',
+     /^下一周前瞻 · /.test(api.ctag(W('2027-01-04', '2027-01-10')).text),
+     api.ctag(W('2027-01-04', '2027-01-10')).text);
+  // 周末预告的全部用处就是它的关键日还看得见，所以这一格不能省
+  ok('⑨ 下一周那一份的关键日仍然给',
+     api.cKeys(W('2027-01-04', '2027-01-10')).up.length >= 1,
+     api.cKeys(W('2027-01-04', '2027-01-10')).up.length);
+
+  // 反向对照：把上界那一条按旧实现的**行为**写在这里（不去取上一版代码——
+  // 那个基准会随我自己的提交移动）。旧实现对 2099 那一份给的是「没过期」。
+  const laxOK = c => {
+    const f = c.covers.from, u = c.covers.until, a = c.as_of;
+    return !!(api.isoDay(f) && api.isoDay(u) && api.isoDay(a) && f <= u && a <= f
+              && new Date(f + 'T00:00:00Z').getUTCDay() === 1
+              && api.daysBetween(u, f) === 6);
+  };
+  const f2099 = W('2099-01-05', '2099-01-11');
+  eq('⑨ 旧实现会放行 2099 那一份', laxOK(f2099), true);
+  eq('⑨ 旧实现读出来还「没过期」', f2099.covers.until >= api.todayBKK(), true);
+  // **cExpired 对它仍然是 false，而那是对的**：2099 那一周确实还没过完。
+  // 拦它的是 cWeek，不是过期判断 —— 这两问**必须分开**，否则上一周那一份
+  // （from 既不是当周也不是下一周）会被读成「判不了」，而它是干干净净的「已过期」。
+  // 这一格把那个分工钉住：新旧的差别不在 cExpired 上，在 ctag 的裁决上。
+  eq('⑨ 新实现的 cExpired 照旧是 false（它确实没过完）', api.cExpired(f2099), false);
+  eq('⑨ 而 ctag 不再给 cand',                           api.ctag(f2099).cls, 'wait');
 }
 setToday('2027-01-02');
 
@@ -176,6 +253,10 @@ ok('⑦ 数据源表那一行传的是 ctag(cs)', /'data\/consensus\.json'[\s\S]
   const code = SRC.replace(/^\s*\/\/.*$/gm, '');
   ok('⑦ 代码里没有 cs&&{as_of 那个写法了', !/cs\s*&&\s*\{\s*as_of/.test(code));
   ok('⑦ dtag 没再收到 cs', !/dtag\(\s*cs/.test(code));
+  // 标题、说明行、空态、徽标四处都要真的问一次 cWeek，否则「下一周」那一档
+  // 只活在 ctag 里，而页面别处照旧把它当当期的。必要条件，不是充分条件。
+  ok('⑦ 标题用上了 cWeek', /cH'\)\.textContent=\(cw==='next'/.test(code));
+  ok('⑦ 徽标用上了 cWeek', /nCons'\)\.textContent=[\s\S]{0,120}?cw/.test(code));
 }
 
 Date.now = REAL_NOW;
@@ -186,4 +267,4 @@ if (fails.length) {
   for (const f of fails) console.log('   · ' + f);
   process.exit(1);
 }
-console.log('✓ ' + total + ' 格全过（① 日期合法性 ② 六种判不了 ③ 反向对照 ④ 周边界+标签词 ⑤ 过期/判不了抑制未来卡 ⑥ 越界/今天 ⑦ 数据源表 ⑧ 跨度/星期/编制日期）');
+console.log('✓ ' + total + ' 格全过（① 日期合法性 ② 六种判不了 ③ 反向对照 ④ 周边界+标签词 ⑤ 过期/判不了抑制未来卡 ⑥ 越界/今天 ⑦ 数据源表 ⑧ 跨度/星期/编制日期 ⑨ 远期上界+下一周标签）');
