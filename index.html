@@ -758,6 +758,18 @@ const ctag=c=>{if(!c)return tag('need','待接数据源');
   if(w==='cur') return tag('cand','编辑前瞻 · 编于 '+cAsOf(c));
   if(w==='next')return tag('cand','下一周前瞻 · 编于 '+cAsOf(c));
   return tag('wait','判不了新旧 · '+cWhy(c))};
+// 标题与徽标共用的那个词。**2027-01-02 实测它们不一致过**：过期那一份的
+// 标签、徽标、顶栏三处都说「已过期」，而标题说「判不了是不是当期的」——
+// 这一版新引入的，而且正好是这整件事要防的那种「四处不一致」。
+// 提成纯函数是为了让 node 测得到：标题要 DOM 才跑得起来，于是「四处一致」
+// 此前只能靠我在浏览器里看一眼，而**手工看过的东西下一次改动不会自己再看一遍**。
+// 五档，而「结构坏了」和「远期」要分开：前者我们不知道它覆盖哪一周，
+// 所以说不出「它不是当周」；后者知道，而且知道它不是。
+const cLead=c=>{if(!c)return '待接数据源';
+  if(!cUntil(c))return '判不了是不是当期的';
+  if(cExpired(c))return '历史前瞻';
+  const w=cWeek(c);
+  return w==='cur'?'周度前瞻':w==='next'?'下一周前瞻':'不是当周或下一周'};
 // 关键日要显示，三个条件缺一不可：ISO 合法、**落在 covers 之内**、还没过。
 // 中间那一条是部署方复核点出来的：一个写成 2027-06-01 的 key 会在覆盖
 // 01-04 → 01-10 的这一份里显示成「待到」，而它根本不属于这一周。
@@ -788,8 +800,7 @@ function consensus(c){
  // 「下一周前瞻」要在标题上就说出来：周末那两天页面上摆的是下一周那一份，
  // 而覆盖范围那两个日期本身看不出「这是不是当期的」——读的人会默认是。
  const cw=cWeek(c);
- $('cH').textContent=(cw==='next'?'下一周前瞻 · ':cw?'周度前瞻 · ':'判不了是不是当期的 · ')
-   +(cf&&cu?(cf+' → '+cu):'判不了覆盖哪一周');
+ $('cH').textContent=cLead(c)+' · '+(cf&&cu?(cf+' → '+cu):'判不了覆盖哪一周');
  $('cOne').textContent=c.one_line||'';
  $('events').innerHTML=ev.map(e=>`<div class="ev${e.key?' key':''}"><div class="d">${esc(e.day)}${isoDay(e.date)&&isoDay(e.date)<td?' · 已过':''}</div><ul>${(e.items||[]).map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')
    ||'<div class="empty">这一份没有登记日程。</div>';
@@ -816,7 +827,7 @@ function consensus(c){
  const why=[];
  if(K.bad.length)why.push(`${K.bad.length} 个关键日没写合法的 ISO 日期（${esc(K.bad.map(e=>String(e.day)).join('、'))}），判不了到没到，所以不显示。`);
  if(K.outside.length)why.push(`${K.outside.length} 个关键日落在覆盖范围（${esc(String(cf))} → ${esc(String(cu))}）之外（${esc(K.outside.map(e=>String(e.day)).join('、'))}），不属于这一周，所以不显示。`);
- $('watch').innerHTML='<div class="note" style="margin:0 0 10px">这一块是<b>编辑写的'+(cw==='next'?'下一周前瞻':'周度前瞻')+'</b>（每周日一份），不是实时事实——这一页其余的数字来自自动同步的 feed。</div>'
+ $('watch').innerHTML='<div class="note" style="margin:0 0 10px">这一块是<b>编辑写的周度前瞻</b>（每周日一份），不是实时事实——这一页其余的数字来自自动同步的 feed。这一份覆盖哪一周、是不是当期的，看上面那行标题与标签。</div>'
   +(cards
   ||`<div class="empty">${x?'这一份只覆盖到 '+esc(u)+'，那一周已经过完，还没有新的一份，所以这里一条都不显示。':
       x===null?'判不了它覆盖到哪一周（'+esc(cWhy(c))+'），所以这里一条都不显示——判不了它是不是当期的，不等于它是当期的。':
@@ -824,7 +835,7 @@ function consensus(c){
       K.key.length?'这一份登记的关键日都已经过去了。':'这一份没有登记关键日。'}</div>`)
   +(why.length?`<div class="note" style="margin:8px 0 0">${why.join('')}</div>`:'');
  const nk=K.today.length+K.up.length;
- $('nCons').textContent=x?'已过期':x===null?'判不了':!cw?'不是当周':
+ $('nCons').textContent=x?'已过期':x===null?'判不了':!cw?cLead(c):
    (cw==='next'?'下一周 · ':'')+(K.today.length?nk+' 个关键日（含今天）':nk+' 个关键日待到');
 }
 

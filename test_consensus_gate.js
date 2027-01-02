@@ -35,7 +35,7 @@ const esc=x=>String(x);
 const day=x=>String(x);
 `;
 const api = new Function(STUBS + region('gate:bkk') + region('gate:consensus') +
-  '\nreturn {isoDay,cFrom,cUntil,cWhy,cExpired,cWeek,ctag,cKeys,todayBKK,daysBetween,mondayOf};')();
+  '\nreturn {isoDay,cFrom,cUntil,cWhy,cExpired,cWeek,cLead,ctag,cKeys,todayBKK,daysBetween,mondayOf};')();
 
 // todayBKK 读 Date.now()，所以「今天」从这里拨。
 const REAL_NOW = Date.now;
@@ -224,6 +224,22 @@ setToday('2027-01-02');                      // 周六；当周的周一 = 2026-
      api.cKeys(W('2027-01-04', '2027-01-10')).up.length >= 1,
      api.cKeys(W('2027-01-04', '2027-01-10')).up.length);
 
+  // ⑩ 标题那个词：标签、徽标、顶栏都说「已过期」，而标题说「判不了是不是当期的」
+  // —— 2027-01-02 在浏览器里实测到的，这一版自己引入的，正是这整件事要防的
+  // 那种「四处不一致」。五档各一格，**过期那一格就是回归哨兵**。
+  eq('⑩ 读不到那一份',       api.cLead(null), '待接数据源');
+  eq('⑩ covers 坏了',       api.cLead({ as_of: '2027-01-01', covers: 'x' }), '判不了是不是当期的');
+  eq('⑩ 过期 → 历史前瞻',    api.cLead(W('2026-12-21', '2026-12-27')), '历史前瞻');
+  eq('⑩ 当周 → 周度前瞻',    api.cLead(W('2026-12-28', '2027-01-03')), '周度前瞻');
+  eq('⑩ 下一周 → 下一周前瞻', api.cLead(W('2027-01-04', '2027-01-10')), '下一周前瞻');
+  eq('⑩ 远期 → 不是当周或下一周', api.cLead(W('2099-01-05', '2099-01-11')), '不是当周或下一周');
+  // 「结构坏了」和「远期」必须给不同的词：前者我们不知道它覆盖哪一周，
+  // 所以说不出「它不是当周」。
+  ok('⑩ 这两档的词不一样',
+     api.cLead({ as_of: '2027-01-01', covers: 'x' }) !== api.cLead(W('2099-01-05', '2099-01-11')));
+  // 而标题那个词不许和标签打架：过期那一份四处都得是「过期」那个意思。
+  eq('⑩ 过期时标签仍是 closed', api.ctag(W('2026-12-21', '2026-12-27')).cls, 'closed');
+
   // 反向对照：把上界那一条按旧实现的**行为**写在这里（不去取上一版代码——
   // 那个基准会随我自己的提交移动）。旧实现对 2099 那一份给的是「没过期」。
   const laxOK = c => {
@@ -255,8 +271,14 @@ ok('⑦ 数据源表那一行传的是 ctag(cs)', /'data\/consensus\.json'[\s\S]
   ok('⑦ dtag 没再收到 cs', !/dtag\(\s*cs/.test(code));
   // 标题、说明行、空态、徽标四处都要真的问一次 cWeek，否则「下一周」那一档
   // 只活在 ctag 里，而页面别处照旧把它当当期的。必要条件，不是充分条件。
-  ok('⑦ 标题用上了 cWeek', /cH'\)\.textContent=\(cw==='next'/.test(code));
+  // （原来这里有一格「标题用上了 cWeek」。标题改走 cLead 之后它断言的是一个
+  //   被刻意换掉的写法，已由下面那两格取代 —— **一个测试不许替一个已经作废的
+  //   实现细节站岗**，否则它只会在下一次正确的改动上变红。）
   ok('⑦ 徽标用上了 cWeek', /nCons'\)\.textContent=[\s\S]{0,120}?cw/.test(code));
+  // 标题必须走 cLead，不许自己再拼一套词 —— 自己拼就是「同一个集合写在两处」，
+  // 而 2027-01-02 那次不一致就是这么来的。
+  ok('⑦ 标题走的是 cLead', /cH'\)\.textContent=cLead\(c\)/.test(code));
+  ok('⑦ 标题里没有另一套前缀', !/cH'\)\.textContent=\(cw===/.test(code));
 }
 
 Date.now = REAL_NOW;
@@ -267,4 +289,4 @@ if (fails.length) {
   for (const f of fails) console.log('   · ' + f);
   process.exit(1);
 }
-console.log('✓ ' + total + ' 格全过（① 日期合法性 ② 六种判不了 ③ 反向对照 ④ 周边界+标签词 ⑤ 过期/判不了抑制未来卡 ⑥ 越界/今天 ⑦ 数据源表 ⑧ 跨度/星期/编制日期 ⑨ 远期上界+下一周标签）');
+console.log('✓ ' + total + ' 格全过（① 日期合法性 ② 六种判不了 ③ 反向对照 ④ 周边界+标签词 ⑤ 过期/判不了抑制未来卡 ⑥ 越界/今天 ⑦ 数据源表 ⑧ 跨度/星期/编制日期 ⑨ 远期上界+下一周标签 ⑩ 标题那个词四处一致）');
