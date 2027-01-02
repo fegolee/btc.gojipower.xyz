@@ -691,19 +691,40 @@ const isoDay=s=>{if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return n
   const d=new Date(s+'T00:00:00Z');
   return (!isNaN(d.getTime())&&d.toISOString().slice(0,10)===s)?s:null};
 const cFrom=c=>isoDay(c&&c.covers&&c.covers.from);
-// until 单独合法还不够：**整段范围**不完整（缺 from、起止反了）同样判不了，
-// 因为下面「关键日在不在这一周之内」要用 from。
-const cUntil=c=>{const f=cFrom(c),u=isoDay(c&&c.covers&&c.covers.until);
-  return (f&&u&&f<=u)?u:null};
+const cAsOf=c=>isoDay(c&&c.as_of);
+// 这一对要回答的只有一个问题：**能不能确定这一份就是当前这一周的那一份**。
+// 所以合法的 from/until 还不够 —— 第二轮复核点出来的：起止都合法而跨度 300 天、
+// 或者不是周一起，原来照样标绿；`as_of` 缺失时页面直接印出「真实数据 · undefined」，
+// 因为 ctag 印它却从来没校验过它。
+// 一周 = **周一到周日整 7 天**，这不是可调参数，是「一周」的定义。
+// 这几条和 weekly_consensus.py 的判据重叠，而那不是「同一个集合写在两处」：
+// 那一支管**写文件时**别写错，这里管**文件已经坏了**时页面别替它背书
+// （手改、半截部署、旧文件残留都绕得过前者）。两层的失效模式不同，所以都要有。
+const WEEK_DAYS=7;
+const cUntil=c=>{const f=cFrom(c),u=isoDay(c&&c.covers&&c.covers.until),a=cAsOf(c);
+  if(!f||!u||!a)return null;
+  if(f>u)return null;
+  if(new Date(f+'T00:00:00Z').getUTCDay()!==1)return null;       // 必须周一起
+  if(daysBetween(u,f)!==WEEK_DAYS-1)return null;                 // 必须整一周
+  if(a>f)return null;                                            // 编于不得晚于覆盖起始
+  return u};
 const cWhy=c=>{const co=c&&c.covers;
   if(!co||typeof co!=='object')return '这一份没写 covers';
-  if(!isoDay(co.from)||!isoDay(co.until))return '覆盖范围不是合法日期（'+String(co.from)+' → '+String(co.until)+'）';
-  return '覆盖范围起止反了（'+String(co.from)+' → '+String(co.until)+'）'};
+  const f=cFrom(c),u=isoDay(co.until),a=cAsOf(c);
+  if(!f||!u)return '覆盖范围不是合法日期（'+String(co.from)+' → '+String(co.until)+'）';
+  if(!a)return '编制日期不是合法日期（as_of = '+String(c&&c.as_of)+'）';
+  if(f>u)return '覆盖范围起止反了（'+f+' → '+u+'）';
+  if(new Date(f+'T00:00:00Z').getUTCDay()!==1)return '覆盖范围不是从周一起（'+f+'）';
+  if(daysBetween(u,f)!==WEEK_DAYS-1)return '覆盖范围不是整一周（'+f+' → '+u+'，'+(daysBetween(u,f)+1)+' 天）';
+  return '编制日期晚于覆盖起始（编于 '+a+'，而覆盖从 '+f+' 起）'};
 const cExpired=c=>{const u=cUntil(c);return u?(u<todayBKK()):null};
 const ctag=c=>{if(!c)return tag('need','待接数据源');
   const u=cUntil(c),x=cExpired(c);
   if(x===null)return tag('wait','判不了新旧 · '+cWhy(c));
-  return x?tag('closed','已过期 · 只覆盖到 '+u):tag('real','真实数据 · '+day(c.as_of))};
+  // **不再标绿色「真实数据」**：这一块是编辑写的前瞻，不是自动同步的实时事实，
+  // 而 `real` 这个类在全站的含义就是后者。同一套标签词汇用在两类东西上，
+  // 读的人分不出来 —— 这和数据源表那一处走 dtag 是同一个毛病的另一半。
+  return x?tag('closed','已过期 · 只覆盖到 '+u):tag('cand','编辑前瞻 · 编于 '+cAsOf(c))};
 // 关键日要显示，三个条件缺一不可：ISO 合法、**落在 covers 之内**、还没过。
 // 中间那一条是部署方复核点出来的：一个写成 2027-06-01 的 key 会在覆盖
 // 01-04 → 01-10 的这一份里显示成「待到」，而它根本不属于这一周。
