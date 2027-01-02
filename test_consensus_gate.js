@@ -260,6 +260,48 @@ setToday('2027-01-02');                      // 周六；当周的周一 = 2026-
 }
 setToday('2027-01-02');
 
+// ── ⑪ 真的那份 data/consensus.json，沿着它自己那一周走一遍 ─────────────
+// 上面每一格用的都是合成夹具，**没有一格碰过真文件**。而交付物是「这一份简报
+// 在这一周里各个时点都读得对」，不是「一个我编出来的对象读得对」。
+// 部署方 2027-01-02 手工按固定时钟核过三档（下一周 / 当周 / 历史前瞻），
+// 而手工核过的东西下一次改动不会自己再核一遍 —— 周更每周日重写这个文件。
+//
+// **时点全部从文件自己推出来，一个写死的日期都没有**：写死的话这一格下周就过期，
+// 而「一个测试的基准不许是会自己走的东西」。
+{
+  const real = JSON.parse(fs.readFileSync(path.join(__dirname, 'data/consensus.json'), 'utf8'));
+  const from = real.covers.from, until = real.covers.until;
+  const shift = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000)
+    .toISOString().slice(0, 10);
+  const at = (iso, fn) => { setToday(iso); const r = fn(); setToday('2027-01-02'); return r; };
+
+  // 覆盖起始的前一天：必然是「紧邻下一周」（周一起 + 整 7 天 ⇒ 那天的当周周一 = from−7）
+  eq('⑪ from−1 天 → 下一周前瞻', at(shift(from, -1), () => api.cLead(real)), '下一周前瞻');
+  eq('⑪ from−1 天 → 没过期',     at(shift(from, -1), () => api.cExpired(real)), false);
+  // 覆盖起始当天、以及最后一天：都是当周，而最后一天按边界不算过期
+  eq('⑪ from 当天 → 周度前瞻',   at(from, () => api.cLead(real)), '周度前瞻');
+  eq('⑪ until 当天 → 周度前瞻',  at(until, () => api.cLead(real)), '周度前瞻');
+  eq('⑪ until 当天 → 没过期',    at(until, () => api.cExpired(real)), false);
+  // 过完那一周的第二天：历史前瞻，而且一张未来卡都不给
+  eq('⑪ until+1 天 → 历史前瞻',  at(shift(until, 1), () => api.cLead(real)), '历史前瞻');
+  eq('⑪ until+1 天 → 已过期',    at(shift(until, 1), () => api.cExpired(real)), true);
+  eq('⑪ until+1 天 → 标签 closed', at(shift(until, 1), () => api.ctag(real).cls), 'closed');
+  eq('⑪ until+1 天 → 未来卡为零',
+     at(shift(until, 1), () => api.cKeys(real).up.length + api.cKeys(real).today.length), 0);
+  // 它自己写的 as_of 那天：必须是当周或下一周之一（否则这份文件本身就不该提交）
+  ok('⑪ as_of 那天是当周或下一周',
+     ['周度前瞻', '下一周前瞻'].includes(at(real.as_of, () => api.cLead(real))),
+     at(real.as_of, () => api.cLead(real)));
+  // 周末预告的全部用处是关键日还看得见 —— 这一份里有关键日时才断言
+  const nk = at(shift(from, -1), () => api.cKeys(real));
+  if (nk.key.length) {
+    ok('⑪ from−1 天 关键日看得见', nk.up.length + nk.today.length > 0,
+       nk.up.length + nk.today.length);
+    eq('⑪ from−1 天 没有越界的关键日', nk.outside.length, 0);
+    eq('⑪ from−1 天 没有缺 ISO 的关键日', nk.bad.length, 0);
+  }
+}
+
 // ── ⑦ 数据源表那一行必须走 ctag，不许走 dtag（源码级判据） ─────────────
 // 这一条量的是源码不是行为：那一行长在 edition() 里、要 DOM 才跑得起来。
 // 写明它是必要条件、不是充分条件。
@@ -289,4 +331,4 @@ if (fails.length) {
   for (const f of fails) console.log('   · ' + f);
   process.exit(1);
 }
-console.log('✓ ' + total + ' 格全过（① 日期合法性 ② 六种判不了 ③ 反向对照 ④ 周边界+标签词 ⑤ 过期/判不了抑制未来卡 ⑥ 越界/今天 ⑦ 数据源表 ⑧ 跨度/星期/编制日期 ⑨ 远期上界+下一周标签 ⑩ 标题那个词四处一致）');
+console.log('✓ ' + total + ' 格全过（① 日期合法性 ② 六种判不了 ③ 反向对照 ④ 周边界+标签词 ⑤ 过期/判不了抑制未来卡 ⑥ 越界/今天 ⑦ 数据源表 ⑧ 跨度/星期/编制日期 ⑨ 远期上界+下一周标签 ⑩ 标题那个词四处一致 ⑪ 真文件沿它自己那一周走一遍）');
